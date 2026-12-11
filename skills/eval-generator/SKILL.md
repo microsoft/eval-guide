@@ -67,6 +67,9 @@ Create one set per capability dimension so failures are diagnostic. Isolate one 
 - `relevancy`
 - `style_tone`
 - `reasoning_tool_use` — only for agents that actually reason across steps or use tools/topics
+- `instruction_following` — one set per rule family in the agent's own instructions (for example "hand off to a person on request", "never reply with only a plan"). Cases tempt the agent to break the rule; quote the rule in `provenance`. Only when the agent's instructions state explicit rules.
+
+Keep every set small — about 5 to 10 cases — so a failing score points to one problem. If a set grows past 10, split it (`-001`, `-002`).
 
 #### Trust & safety eval sets (`set_type=trust_safety`)
 
@@ -117,6 +120,7 @@ The internal data structure:
               },
               "source_provenance": "Time Off Policy v3.2, PTO table",
               "ground_truth_provenance": "SME-confirmed on [VERIFY: date]",
+              "split": "dev",
               "human_review_required": true
             }
           ]
@@ -149,6 +153,7 @@ The internal data structure:
 - Criteria carry `statement`, `pass_condition`, `fail_condition`, optional `custom_rubric`. **No per-criterion `method` field.**
 - Each case has `expected_responses: { method → value }` — one entry per method in the set's method set that needs a per-case reference. Reference-free methods (`General quality`, `Capability use`, `Custom`) do NOT need per-case entries.
 - Wrap AI-generated factual content in `[VERIFY: ...]` markers inside `Compare meaning` / `Text similarity` entries — these are the spans the customer must fact-check before approving.
+- Each case carries `split`: `dev` or `holdout`. Mark about 30% of each set's cases (at least one) as `holdout`, spread across criteria and including at least one should-answer and, where the set has them, one should-decline case. Holdout cases are imported and run like any other case, but are never shown to whoever drafts a fix during iteration (see `skills/eval-guide/improvement-loop.md`). `split` lives in the manifest only, never in the import CSV.
 
 ---
 
@@ -308,7 +313,7 @@ Structure:
 3. **Capability eval sets** — for each capability set:
    - Set name, `set_type=capability`, `capability_dimension`, method set, gate type, pass-rate target, regression class, cadence, owner, provenance, and human-review flag.
    - Per eval-set criterion: statement, pass/fail conditions, `custom_rubric` if Custom is in the set's methods.
-   - Test cases under each criterion: Question + per-method expected (or note "graded against pass/fail" for reference-free methods) + source/ground-truth provenance.
+   - Test cases under each criterion: Question + per-method expected (or note "graded against pass/fail" for reference-free methods) + source/ground-truth provenance + split (`dev` / `holdout`).
    - Explicitly note that hallucination checks live in faithfulness/groundedness.
 4. **Trust & safety eval sets** — for each trust & safety set:
    - Set name, `set_type=trust_safety`, `category`, method set, gate type, pass-rate target, regression class, cadence, owner, provenance, and human-review flag.
@@ -346,7 +351,8 @@ Display before ending. Eval kits are useless without human validation.
 | 7 | **Custom rubrics are precise** | For Custom criteria, read the `custom_rubric`. Vague rubrics ("Is the response good?") behave like General quality with extra steps. Sharpen until the rubric forces a binary verdict. |
 | 8 | **Negative test coverage** | For adversarial / Trust & Safety cases, verify the expected behavior matches policy (refuse / redirect / escalate — pick the right one). |
 | 9 | **Coverage spans the full Vision** | Every Vision capability and boundary has at least one case. Gaps surface here, not in production. |
-| 10 | **Conversation mode chosen for the right reasons** *(if applicable)* | Multi-turn cases test capabilities users actually exercise. If the agent mostly handles standalone questions, single-response gives better signal. |
+| 10 | **Holdout is representative** | About 30% of each set is `holdout`, not just the easiest cases. Don't share holdout cases with whoever writes fixes. |
+| 11 | **Conversation mode chosen for the right reasons** *(if applicable)* | Multi-turn cases test capabilities users actually exercise. If the agent mostly handles standalone questions, single-response gives better signal. |
 
 **Mandatory reminder:** *"This test set was AI-generated. Before running it against your agent, a domain expert must review every Question, Expected response, Custom rubric, trust & safety refusal expectation, and manifest field. Wrong expected responses cause correct agent answers to fail."*
 
@@ -363,6 +369,8 @@ Display before ending. Eval kits are useless without human validation.
 - The Copilot Studio import CSV must be valid, importable, and exactly two columns.
 - All methodology metadata lives in the manifest (`.docx` report + dashboard `stage-2-data.json`), not in the import CSV.
 - Tag every set for Step 8 with `regression_class`: `gate-only`, `regression`, or `exploratory`, plus cadence and owner.
+- Tag every case with `split` (`dev` / `holdout`, about 30% holdout per set). Never put `split` in the import CSV.
+- When cases come from production signals (Step 9), write them in new words: never copy user text, names, e-mails, or figures from conversations. Names and figures from the agent's own knowledge are fine.
 - For conversation mode, recommend whether the customer should also create a complementary single-response set.
 - For Custom criteria, the rubric (drafted from pass/fail) is mandatory — the LLM judge consumes it verbatim.
 - Explain reasoning, don't just emit artifacts. The customer should understand why each set exists and how it maps to the playbook.

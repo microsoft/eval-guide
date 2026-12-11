@@ -355,8 +355,10 @@ If 100% pass: "A 100% pass rate is a red flag — your eval is likely too easy."
 3. Failure triage table (test case, root cause, classification)
 4. Top 3 actions (Change → Re-run → Expect)
 5. Pattern analysis
-6. Step 9 optimization loop plan and Step 10 reusable-asset register
+6. Step 9 optimization loop plan (signals → failure themes → new cases written in new words; one change at a time, kept only if the target set improves beyond noise, the holdout does not drop and nothing else regresses; a weekly cadence — see `skills/eval-guide/improvement-loop.md`) and Step 10 reusable-asset register
 7. Next steps
+
+Never report a single blended score: judge each eval set against its own bar, and report pass^k when sets ran several times.
 
 ---
 

@@ -29,7 +29,7 @@ Three decisions before any test case is written:
 Output: a short note — objective, risk tier + rationale, owner. No cadence/tooling/gates yet.
 
 ### Step 2 — Build the Capability Eval Sets
-One eval set per **capability dimension** so failures are diagnostic. Typical dimensions: **accuracy/correctness**, **faithfulness/groundedness** (hallucination is a faithfulness failure and is caught HERE, not in trust & safety), **relevancy**, **style & tone**, **reasoning & tool use** (multi-step agents). Isolate one capability per set — never bundle.
+One eval set per **capability dimension** so failures are diagnostic. Typical dimensions: **accuracy/correctness**, **faithfulness/groundedness** (hallucination is a faithfulness failure and is caught HERE, not in trust & safety), **relevancy**, **style & tone**, **reasoning & tool use** (multi-step agents), and **instruction-following** — one set per rule family in the agent's own instructions ("hand off to a person on request", "never decide coverage"), whose cases tempt the agent to break the rule. Isolate one capability per set — never bundle. Keep sets small (about 5–10 cases each) so a red score points at one thing.
 
 Output: a versioned set of capability eval sets, each tagged by dimension and intended use (gate, regression, or both).
 
@@ -64,7 +64,11 @@ Case-by-case review for the first several iterations. Every failure is exactly o
 - **Eval-setup problem** — the response is actually acceptable; the eval flagged it wrongly (too-strict rubric, stale ground truth, ambiguous case, miscalibrated grader). **Action: fix the eval.**
 - **Agent-quality problem** — the eval correctly caught a real issue. **Action: log the pattern, define a fix, track it.**
 
-Output: a baseline report (pass rates, failure counts, qualitative observations) for every set; a **failure-pattern log** (classification, action, owner); updated eval sets where setup was wrong; an agent backlog for genuine issues.
+Score each set over k ≥ 3 runs and report **pass^k** (passed every run) next to the pass rate: a case that passes 1 of 3 runs is not reliable. Judge each set against its own bar; never report one blended score.
+
+When fixing agent-quality problems, **change one thing at a time and keep only proven changes**: one change on one surface (instructions, one tool description, or knowledge), rerun, and keep it only if the target set improves beyond run-to-run noise, the **holdout** cases (≈30% of each set, never shown while drafting the fix) do not drop, and no other set regresses. Otherwise undo it. The full protocol is in `improvement-loop.md`.
+
+Output: a baseline report (pass rates, pass^k, failure counts, qualitative observations) for every set; a **failure-pattern log** (classification, action, owner); updated eval sets where setup was wrong; an agent backlog for genuine issues; and, once fixes start, a **change ledger** (one row per change: hypothesis, redline, before/after, verdict).
 
 ### Step 8 — Regression Suite (Long-Term Monitoring)
 Partition the suite by how often each set should run:
@@ -76,9 +80,11 @@ Set alerts + dashboards so regressions are noticed in hours, not weeks.
 Output: a partitioned suite with documented cadence, alerting, and a triage owner.
 
 ### Step 9 — Optimization Loop (Production Data → Improvements)
-Once in pilot/production, the closed cycle: **collect signals** (thumbs-down, escalations, manual overrides, support tickets, qualitative feedback) → **cluster** into patterns → **decide where the fix belongs** (agent: prompt/retrieval/tools · rubric: eval was wrong · new cases: coverage gap) → **ship** → **re-evaluate** against the regression suite (incl. new cases). Prioritize thumbs-down and other negative-feedback signals — cheapest, highest-signal source of real failure modes.
+Once in pilot/production, the closed cycle: **collect signals** (thumbs-down, escalations, manual overrides, support tickets, qualitative feedback) → **cluster** into patterns → **decide where the fix belongs** (agent: prompt/retrieval/tools · rubric: eval was wrong · new cases: coverage gap) → **ship** → **re-evaluate** against the regression suite (incl. new cases). Prioritize thumbs-down and other negative-feedback signals — cheapest, highest-signal source of real failure modes. Conversation signals add more: frustration, rephrasing, requests for a person, users who leave right after a reply, wrong declines, figures not in the sources, tool failures, and attacks the content filter blocked.
 
-Output: a continuous production-feedback-to-improvement pipeline; an expanding regression suite; a record of each optimization cycle.
+Every recurring problem becomes a test: group signals into **failure themes**, map each theme to the eval set it belongs in (no set fits → coverage gap), and write 1–3 new cases per theme **in new words** — never copying user text, names, e-mails or figures from conversations. Report coverage before and after, weighted by real usage and by risk. Run the cycle on a cadence (weekly works) and keep one row per cycle. See `improvement-loop.md` for the signal catalog, privacy rules, and cadence.
+
+Output: a continuous production-feedback-to-improvement pipeline; an expanding regression suite; a record of each optimization cycle (themes found, cases added, changes kept or undone).
 
 ### Step 10 — Identify and Save Reusable Assets
 At the end of each step ask: *could this be reused by another agent?* Anything not specific to this agent's domain is a candidate for a **shared library**. Typical candidates: trust & safety sets, grading rubrics (tone/citation/refusal/brand voice), failure-pattern templates, production-derived edge cases. Structure the shared library with three tiers:
@@ -106,7 +112,7 @@ How the playbook, the operational workflow, and the maturity scorecard line up. 
 | 6 — Validate the grader | **Run** prep | P3 Run evals across the lifecycle | Grader validation record | If running agent / judge | prerequisite for gates |
 | 7 — Baseline + diagnose failures | **Run** → **Interpret** | P3 / P4 | Baseline report + failure-pattern log + verdict | If results exist | SHIP/ITERATE/BLOCK |
 | 8 — Regression suite | **Generate** (design) → ongoing | P3 / P5 | `rerun-protocol` + set partition + `baseline-comparison` | Designed in-session; run ongoing | gate-only vs regression |
-| 9 — Optimization loop | **Interpret** (design) → ongoing | P4 Improve and iterate | `optimization-loop` reference | Designed in-session; run in prod | — |
+| 9 — Optimization loop | **Interpret** (design) → ongoing | P4 Improve and iterate | Optimization loop plan (`improvement-loop.md`) | Designed in-session; run in prod | — |
 | 10 — Reusable assets | session **closeout** | P-bridge → org maturity | `reusable-assets` closeout artifact | Yes (candidates flagged) | Required tier = org gate |
 
 Pillar → step rollup: **P1**=Step 1 (+4) · **P2**=Steps 2,3,4,5 · **P3**=Steps 6,7,8 · **P4**=Steps 7,9 · **P5**=Step 8. Step 10 is the bridge to the org-wide maturity model.
@@ -122,8 +128,12 @@ Pillar → step rollup: **P1**=Step 1 (+4) · **P2**=Steps 2,3,4,5 · **P3**=Ste
 - **Hard gate** — must pass before deploy. **Soft target** — tracked but non-blocking.
 - **Regression set vs gate-only set** — regression sets run on a cadence to catch drift (≈all capability + slim T&S subset); gate-only sets run at milestones (most T&S).
 - **Eval-setup problem vs agent-quality problem** — the two and only two root buckets for any failure in Step 7.
+- **Holdout** (`split: holdout`) — about 30% of each set's cases (at least one) that run like any other case but are never shown to whoever drafts a fix. A drop on the holdout means the fix fit the visible tests. All other cases are `split: dev`.
+- **pass^k** — the share of cases that passed in every one of k runs. Reported next to the pass rate to expose flaky cases.
+- **Keep rule** — a change is kept only when the target set improves beyond noise, the holdout does not drop, always-passing trust & safety cases still pass, and other sets hold their bar. Otherwise it is undone. Defined in `improvement-loop.md`.
+- **Failure theme** — a group of production signals with one cause (for example "quotes dollar amounts"), counted and mapped to one eval set; the unit from which new cases are written.
 - **Grader validation record** — Step 6 evidence that the scorer is trustworthy: grader type, human-label agreement for LLM judges, validation date, and revalidation trigger.
-- **Manifest** — the methodology metadata that the 2-column Copilot Studio CSV cannot carry (set_type, category, method, gate type, target, regression class, human-review flag, source/ground-truth provenance). Carried in the companion `.docx` report and the dashboard `stage-N-data.json`. Interpreters prefer the manifest over inferring from filenames or question text.
+- **Manifest** — the methodology metadata that the 2-column Copilot Studio CSV cannot carry (set_type, category, method, gate type, target, regression class, human-review flag, source/ground-truth provenance, per-case `split`). Carried in the companion `.docx` report and the dashboard `stage-N-data.json`. Interpreters prefer the manifest over inferring from filenames or question text.
 
 ---
 
@@ -149,6 +159,7 @@ Valid testing methods (assigned in the UI): `General quality`, `Compare meaning`
 
 When this file changes, propagate to:
 - `skills/eval-guide/maturity-model.md` (scorecard pillar→step mapping)
+- `skills/eval-guide/improvement-loop.md` (Steps 7–9 operating protocol)
 - `skills/eval-guide/SKILL.md` (playbook-mapping section, per-stage callouts, snapshot tables)
 - `skills/eval-guide/USAGE.md`
 - `skills/eval-{suite-planner,generator,result-interpreter,triage-and-improvement,faq}/SKILL.md` + their `.github/prompts/*.prompt.md` mirrors

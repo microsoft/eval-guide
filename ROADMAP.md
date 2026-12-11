@@ -13,9 +13,11 @@ items with the most interest move up.
 
 ## Next
 
-- **Agent improvement loop.** Close the loop after a verdict: turn triaged failures into concrete changes
-  to the agent's instructions and knowledge, re-run the affected eval sets, and compare against the
-  baseline (`/agent-improvement-loop`).
+- **Agent improvement loop.** The method is now in
+  [`skills/eval-guide/improvement-loop.md`](skills/eval-guide/improvement-loop.md): one change at a time,
+  kept only when the evals prove it, and real conversations turned into new cases. Next is a skill that
+  runs it: analyze production conversations, draft one change as a redline, rerun the affected sets with
+  the holdout, and keep or undo the change (`/agent-improvement-loop`).
 - **Run evals in CI.** A headless command and a config file so the Stage 3 run and Stage 4 verdict work
   without a chat session, plus a GitHub Action that posts the SHIP / ITERATE / BLOCK verdict on pull requests.
 - **More agent platforms.** Adapters beyond Copilot Studio DirectLine, starting with any HTTP endpoint,

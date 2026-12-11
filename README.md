@@ -233,7 +233,8 @@ eval-guide/
 │   │   ├── maturity-model.md     # Per-Agent Eval Maturity Model (outcome scorecard)
 │   │   ├── USAGE.md
 │   │   ├── eval-suite-template.md, plan-review-page.md, eval-setup-guide.md,
-│   │   │   rerun-protocol.md, baseline-comparison-template.md   # Reference docs
+│   │   │   rerun-protocol.md, baseline-comparison-template.md,
+│   │   │   improvement-loop.md   # Reference docs
 │   │   ├── scripts/
 │   │   │   ├── eval-runner.js    # Run evals via DirectLine, score with an LLM judge
 │   │   │   ├── package.json      # Runner dependency (@anthropic-ai/sdk)

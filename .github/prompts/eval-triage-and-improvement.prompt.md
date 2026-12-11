@@ -268,6 +268,8 @@ Output a structured triage report:
 
 ### Post-Triage Verification
 
+Apply agent fixes **one at a time** (one change on one surface: instructions, one tool description, or knowledge), so each before/after shows what that change did. Keep a fix only when the target set improves beyond run-to-run noise, the holdout cases do not drop, and no other set regresses; otherwise undo it. If a fix repeats a test case's wording or expected figures, it is teaching to the test: rewrite it in general terms. Full protocol: `skills/eval-guide/improvement-loop.md`.
+
 After fixes are applied:
 - **Scores flat after fix?** → Wrong root bucket/subtype, re-triage
 - **One score up, another down?** → Instruction conflict — the fix improved one behavior but degraded another
@@ -289,6 +291,8 @@ If the agent is deployed (even in preview), treat production feedback as the Ste
 - **Thumbs-down clustering after a config change:** Possible regression. Re-run the Step 8 regression suite and add a case if the suite missed it.
 - **Escalations/manual overrides:** Agent-quality problem until proven otherwise; cluster by capability or trust & safety category and choose the fix location: agent config/retrieval/tools, rubric/expected answer, or new eval coverage.
 - **Steady thumbs-up on a topic where eval fails:** Possible eval-setup problem. Review the actual responses before weakening a gate.
+
+Beyond explicit feedback, look for conversation signals: frustration ("that's wrong"), rephrasing right after a reply, requests for a person, users who leave right after a reply, wrong declines ("I couldn't find" on a covered question), figures not in the sources, tool failures or raw tool-call text, and attacks the content filter blocked. Group them into **failure themes**, count conversations per theme, map each theme to an eval set, and write 1–3 new cases per theme **in new words** — never copy user text, names, e-mails, or figures from conversations. See `skills/eval-guide/improvement-loop.md` for the full signal catalog and the weekly cadence.
 
 Production signals are not verdicts by themselves. They seed hypotheses, new eval cases, and failure-pattern log entries; the regression suite verifies the fix.
 

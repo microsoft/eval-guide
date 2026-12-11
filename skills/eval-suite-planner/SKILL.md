@@ -39,7 +39,7 @@ When invoked as `/eval-suite-planner <agent description>`:
    - five-factor risk tier: reach, criticality of error, autonomy/blast radius, regulatory/compliance exposure, data sensitivity;
    - one accountable owner.
 3. Define eval sets, not scenarios:
-   - **Capability eval sets**: one row per capability dimension that must be diagnostic, e.g. accuracy/correctness, faithfulness/groundedness, relevancy, style/tone, reasoning/tool use.
+   - **Capability eval sets**: one row per capability dimension that must be diagnostic, e.g. accuracy/correctness, faithfulness/groundedness, relevancy, style/tone, reasoning/tool use, and instruction-following (one row per rule family the agent's own instructions state, such as "hand off to a person on request").
    - **Trust & Safety eval sets**: one row per refusal, boundary, or safety category, e.g. guardrails, out-of-scope handling, sensitive-data handling, prompt injection/jailbreak, compliance-specific behavior.
 4. Apply **Step 4 v5 gates/improvement-target logic**:
    - T&S sets use absolute pass-rate hard gates, usually near 100%.

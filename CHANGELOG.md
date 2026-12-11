@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `skills/eval-guide/improvement-loop.md`: the operating protocol for playbook Steps 7–9 as two loops on one
+  eval set. In development, change one thing at a time and keep it only when the target set improves beyond
+  noise, the holdout does not drop, and nothing else regresses. In production, turn conversation signals
+  into failure themes and new cases written in new words. Includes a readiness check before climbing, a
+  change ledger, a weekly cadence, and guardrails.
+- Generate: an `instruction_following` capability dimension (one set per rule family in the agent's own
+  instructions), a 5–10 case size per set, and a `split: dev | holdout` field on every case (about 30%
+  holdout, manifest only).
+- Interpret and triage: pass^k next to pass rates, no blended score, holdout check on before/after,
+  one-change-at-a-time fixes, conversation signals and the privacy rule for production-derived cases.
+- Rerun protocol: an incident trigger, holdout in every rerun. Baseline comparison: per-set rows instead of
+  an overall rate, holdout and pass^k rows, and decision rules for holdout drops and small sets.
 - README: one-line pitch, badges (stars, release, CI, license, Discussions), a "Why eval-guide" section, a
   five-minute quick start on `workshop/sample-agent.yaml`, and a Community and support table.
 - `SUPPORT.md`, `CODE_OF_CONDUCT.md`, and `ROADMAP.md`.

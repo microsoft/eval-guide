@@ -329,6 +329,9 @@ Categorize every test case into one of four buckets:
 
 **Interpreting deltas:**
 - **+/-5% overall variance between runs is normal** (LLM non-determinism). Do not celebrate or panic over small swings. Run the eval 3 times and take the median to distinguish signal from noise.
+- **Compare per set, never on a blended score.** A blended rate can rise while a trust & safety set fails. Judge each set against its own bar.
+- **Small sets only prove large effects.** With 6 dev cases and 3 runs per side, only a change of about 47 points is distinguishable from noise. Say so rather than reading meaning into a small move, and grow the set from production signals.
+- **Check the holdout.** If the manifest marks `split: holdout` cases, report their before/after separately. A fix that raises the dev cases but drops the holdout fit the visible tests: recommend undoing it.
 - **A case that flips between runs** (pass in one, fail in another, on the same agent version) is a **reliability problem**, not a quality problem. Flag it separately.
 - **Regressions outnumbering fixes** after a change means the change had a net negative impact, consider reverting.
 - **All fixes in one category, all regressions in another** = instruction conflict. The prompt change that fixed trust & safety responses may have over-constrained business responses. This is the most common pattern when system prompt edits have unintended side effects.
@@ -345,11 +348,12 @@ A healthy eval practice uses both capability and trust & safety sets, partitione
 
 Close with a short forward-looking optimization-loop plan that bridges this eval to continuous post-deployment improvement:
 
-1. **Collect signals:** thumbs-down (highest signal), escalations, manual overrides, support tickets, and qualitative feedback.
-2. **Cluster:** group signals into recurring failure patterns and map each cluster to existing eval sets or coverage gaps.
+1. **Collect signals:** thumbs-down (highest signal), escalations, manual overrides, support tickets, and qualitative feedback; plus conversation signals such as frustration, rephrasing, requests for a person, users who leave right after a reply, wrong declines, figures not in the sources, and tool failures.
+2. **Cluster:** group signals into recurring failure themes, count conversations per theme, and map each theme to existing eval sets or coverage gaps. Each theme yields 1–3 new cases written in new words (never copied user text, names, e-mails, or figures).
 3. **Decide fix location:** agent config (prompt/retrieval/tools/orchestration), rubric/eval setup, or new eval cases.
-4. **Ship:** make the smallest safe change with an owner and version note.
-5. **Re-evaluate:** run the affected cases plus the Step 8 regression suite, then update the failure-pattern log and regression suite with any new cases.
+4. **Ship:** make one change at a time — the smallest safe change on one surface, with an owner and version note.
+5. **Re-evaluate:** run the affected cases plus the Step 8 regression suite; keep the change only if the target set improves beyond noise, the holdout does not drop, and nothing else regresses, otherwise undo it. Update the failure-pattern log and regression suite with any new cases.
+6. **Cadence:** repeat on a schedule (weekly works) and keep one row per cycle. See `skills/eval-guide/improvement-loop.md`.
 
 ---
 

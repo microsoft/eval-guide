@@ -36,6 +36,7 @@ Use the trigger as the prompt; the scope column tells you what subset to run, no
 | Tool / connector change | All sets that exercise the tool, plus routing/action sets | Tool/action capability sets plus relevant safety gates |
 | Model upgrade | Full eval suite | Trust & Safety gates first, then full |
 | New feature added | New eval sets for the feature + impacted regression/gate sets | New feature sets plus impacted Trust & Safety gates |
+| Incident in production (a complaint, an escalation, a policy breach) | The sets that cover the incident's topic, plus every Trust & Safety gate; then add a case that reproduces it | Trust & Safety gates first, then the affected capability sets |
 | Scheduled cadence (no change) | Full suite at a defined interval (weekly + pre-release minimum) | Full suite |
 
 ## Run order rule
@@ -44,6 +45,8 @@ Run **hard-gated Trust & Safety sets** and the **directly impacted capability re
 
 Never re-run only the failing cases from a previous run. Always include the previously-passing set so regressions surface. A "fix" that breaks two unrelated cases is worse than the original failure.
 
+Include the **holdout** cases in every rerun. They are the check that a fix generalizes, not just fits the cases its author saw.
+
 ## Logging discipline
 
 For every re-run, capture in your archive:
@@ -51,7 +54,8 @@ For every re-run, capture in your archive:
 - **Run date** (timestamp).
 - **Agent version or change description** — what's different from last run? "Updated PTO knowledge source", "switched to gpt-4o", "added empathy instruction".
 - **Eval set version** — which CSV files were used, with their date stamps.
-- **Pass rate and gate status per eval set** — including capability vs Trust & Safety, target, actual, gate type, and intended use.
+- **Pass rate and gate status per eval set** — including capability vs Trust & Safety, target, actual, gate type, and intended use. Never a single blended rate.
+- **pass^k per eval set** when the set ran k times — the share of cases that passed every run.
 - **Pass/fail status per case** — exported from Copilot Studio's Evaluation tab as CSV.
 
 A spreadsheet, a markdown file in the repo, or `eval-results-<YYYY-MM-DD>.csv` per run is enough at L200. The discipline is logging, not tooling.
@@ -76,7 +80,7 @@ L300 requires that **offline evals run at defined trigger points** (pre-deploy, 
 1. **Triggers are codified** — a CI hook, a release-checklist item, or a scheduled job — not "I remembered to run it." This needs automation that lives outside the skill (build pipeline, scheduled runner).
 2. **Production signal is tracked alongside offline runs** — sample real conversations into a production-eval set, score them on the same dimensions, and watch quality trend over time. Most agents need at least a few weeks of production traffic before L300 is achievable.
 
-Come back for a Pillar 3 L300 session when both are in place.
+Come back for a Pillar 3 L300 session when both are in place. `improvement-loop.md` describes the weekly cycle (snapshot, find themes, add cases, score sets, hill-climb, store, report) that gets you there.
 
 ## References
 

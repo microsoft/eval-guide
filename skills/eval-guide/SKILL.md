@@ -749,6 +749,15 @@ Stage 4 turns raw results into a ranked action list. Every failure gets classifi
 
 After implementing the Top 3 actions, **re-run Stage 3 and re-do Stage 4 with the new results**. The before/after comparison validates whether the fix worked — and that before/after evidence is what advances Pillar 4 to L300 Systematic. A single Stage 4 pass without a follow-up re-run leaves Pillar 4 at L200.
 
+When the customer starts changing the agent, coach the **development loop** from `improvement-loop.md`:
+
+- **One change at a time**, on one surface (instructions, one tool description, or knowledge), so each before/after shows what that change did. Five fixes shipped together can't tell you which one broke the hand-off set.
+- **Keep it only if it's proven:** the target set improves beyond run-to-run noise, the holdout cases (the ~30% marked `split: holdout` in Generate, never shown to whoever writes the fix) don't drop, and no other set regresses. Otherwise undo it.
+- **No teaching to the test:** a fix that copies a test case's wording or expected figures is stopped for review and rewritten in general terms.
+- **Ask, don't invent:** if the knowledge has no answer, the fix is a question to the knowledge owner, not new policy in the instructions.
+
+Before the first climb, check the eval set is strong enough to climb on: it covers the key tasks and risks, the grader agrees with people (Step 6), scores are stable across runs, and a holdout exists. If not, fix the set first.
+
 ### The 20% rule — the most counterintuitive insight in this skill
 
 **At least 20% of failures in a new eval are eval setup bugs, not agent bugs.** The test case might be wrong, the expected response might be outdated, the testing method might be inappropriate, or the LLM judge might have misread the response. **Don't blame the agent until you've checked the test.**
@@ -780,6 +789,8 @@ ANY hard gate missed?
             NO  -> SHIP, assuming human review agrees coverage is sufficient.
 ```
 
+Never collapse the sets into one blended score — a blended 85% can hide a failed safety set. When each set ran k times, report **pass^k** (passed every run) next to the pass rate; a case that passes 1 of 3 runs is not reliable.
+
 Then read **eval-set trends and regression/direction** as prioritization evidence. Capability misses tell you where to improve next; hard-gated Trust & Safety misses tell you what blocks release. If no workbook/manifest is present, infer gates only as a fallback and state: *"No workbook or manifest provided — gate status inferred and should be reviewed by the owner."*
 
 A green-across-the-board run is rare on first iteration; expect 2–3 Plan→Interpret cycles before every hard gate passes and soft targets are acceptable. Tell the customer the gate decision so they know what blocks shipping versus what should be tracked.
@@ -810,7 +821,7 @@ A green-across-the-board run is rare on first iteration; expect 2–3 Plan→Int
    - **Eval Setup Issue** — the test, expected answer, method, rubric, or judge is wrong. Fix the eval.
    - **Agent Quality Issue** — the eval correctly caught a real agent problem. Then subtype it as **Agent Configuration Issue** (prompt/topic/tool/retrieval/config fix) or **Platform Limitation** (known platform behavior / connector limitation / unsupported scenario). Fix or mitigate the agent path.
 
-5. **Top 3 actions** — Each: **Change** X → **Re-run** Y → **Expect** Z. When re-running, run the full test set, not just the failing cases, to catch regressions elsewhere. Save pre-fix pass rates and compare before/after — that before/after evidence is what distinguishes L300 Systematic Pillar 4 from L200 Defined.
+5. **Top 3 actions** — Each: **Change** X → **Re-run** Y → **Expect** Z. Each action is one change on one surface, applied and re-run on its own, in priority order (trust & safety first, then release-blocking gates, then the largest gap). When re-running, run the full test set, holdout included, not just the failing cases, to catch regressions elsewhere. Save pre-fix pass rates and compare before/after — that before/after evidence is what distinguishes L300 Systematic Pillar 4 from L200 Defined.
 
 6. **Pattern analysis** and **next-run recommendation.**
 
@@ -900,7 +911,7 @@ Before generating the final triage report, launch the interpret dashboard for re
    4. Top actions (Change → Re-run → Expect)
    5. Pattern analysis — eval-set patterns highlighting systemic issues, hard-gate misses, regressions, and source/tool clusters
    6. Next steps. **Always include a pointer line:** *"You're also keeping the companion artifacts from Stage 2 — `eval-setup-guide-<agent>-<date>.docx` (step-by-step Copilot Studio setup), `rerun-protocol-<agent>-<date>.docx` (Pillar 3 L200), and `baseline-comparison-<agent>-<date>.xlsx` (Pillar 5 L200). They walk you through how to set up the run, when to re-run, and how to compare runs."* (If Stage 2 was skipped, generate them now using the same flow as Stage 2 deliverables C, D, and E.)
-   7. **Optimization loop plan (playbook Step 9)** — a short forward-looking section: which production signals to collect (thumbs-down — highest signal — plus escalations, manual overrides, support tickets), how to cluster them, how to decide where each cluster gets fixed (agent config / rubric / new eval cases), and that every shipped fix is re-validated against the regression suite from Step 8. Frame it as the bridge from "this eval" to "continuous improvement once the agent is in production."
+   7. **Optimization loop plan (playbook Step 9)** — a short forward-looking section built from `improvement-loop.md`: which production signals to collect (thumbs-down — highest signal — plus escalations, manual overrides, support tickets, and conversation signals such as rephrasing, requests for a person, and figures not in the sources), how to group them into failure themes and map each to an eval set, the privacy rule (new cases are written in new words, never copied from conversations), the keep-or-undo rule for each change, and a cadence (weekly works) with one row per cycle. Frame it as the bridge from "this eval" to "continuous improvement once the agent is in production."
    8. **Reusable-asset register (playbook Step 10)** — scan the criteria, rubrics, and trust & safety sets produced this session and flag the ones that are NOT specific to this agent (e.g., a prompt-injection set, a PII-handling rubric, a tone rubric). List each as a reusable candidate with a tier — **Required** (org-wide gate every agent must pass), **Recommended** (per-category default), or **Opt-in** (domain-specific) — plus provenance and a suggested owner. This is the seed of the shared eval library.
    9. Maturity snapshot — same before/after table as the Stage 2 report, updated to reflect Pillar 4 now at L300 Systematic:
 
@@ -953,13 +964,14 @@ These are documented at [About agent evaluation](https://learn.microsoft.com/en-
 
 ## Reference Documents and Pillar 3 / Pillar 5 Starter Artifacts
 
-Two markdown source files live alongside this skill at `skills/eval-guide/`. They are **AI-readable structural blueprints**, not customer deliverables — the AI uses them as input to `/docx` and `/xlsx` to generate per-session customer artifacts.
+These markdown source files live alongside this skill at `skills/eval-guide/`. They are **AI-readable structural blueprints**, not customer deliverables — the AI uses them as input to `/docx` and `/xlsx` to generate per-session customer artifacts.
 
 | Source file | Generates | Pillar | Purpose |
 |---|---|---|---|
 | `eval-setup-guide.md` | `eval-setup-guide-<agent>-<date>.docx` | Operational companion (Stage 2/3 bridge) | Step-by-step walkthrough for setting up the eval in Copilot Studio's Evaluate tab — method-by-method setup, threshold guidance, troubleshooting |
 | `rerun-protocol.md` | `rerun-protocol-<agent>-<date>.docx` | Pillar 3 L200 Defined | Reference document — when to re-run evals after the agent changes, what scope to run, how to log results |
 | `baseline-comparison-template.md` | `baseline-comparison-<agent>-<date>.xlsx` | Pillar 5 L200 Defined | Fill-in workbook — comparison table for two eval runs, four case-level buckets, ship/hold decision |
+| `improvement-loop.md` | The Optimization loop plan section of the Stage 4 report | Pillars 4 and 5, path to L300–L400 | Operating protocol for Steps 7–9 — one change at a time with a keep rule, production signals into new cases, weekly cadence |
 
 **The customer never sees the `.md` files** — they receive only the generated `.docx` and `.xlsx`. The markdown is internal source content that keeps the structure maintainable.
 
@@ -968,6 +980,7 @@ Two markdown source files live alongside this skill at `skills/eval-guide/`. The
 **When to point the customer at them mid-session:**
 - Customer asks about cadence ("when should I rerun this?") → point to the `.docx` they're about to receive at session close.
 - Customer asks about comparing runs ("is my prompt fix actually working?") → point to the `.xlsx` workbook.
+- Customer asks how to keep improving after launch, or wants to apply several fixes → explain the two loops from `improvement-loop.md` (one change at a time in development; real conversations become new cases in production).
 
 **Do not surface them at session start.** They're delivery, not orientation. The orient dashboard already names them in "What you'll walk away with"; that's enough early signaling.
 

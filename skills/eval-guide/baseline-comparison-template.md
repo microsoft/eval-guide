@@ -45,11 +45,16 @@ Change description: [what's different — prompt edit, knowledge update, model s
 
 | Metric                         | Run 1 (Before) | Run 2 (After) | Delta |
 |--------------------------------|----------------|---------------|-------|
-| Overall pass rate              |                |               |       |
+| Target set pass rate (dev)     |                |               |       |
+| Target set pass^k              |                |               |       |
+| Holdout pass rate              |                |               |       |
 | Capability eval-set pass rate       |                |               |       |
 | Trust & Safety gate status          |                |               |       |
 | Regression eval-set pass rate       |                |               |       |
 | Hard gate failures                  |                |               |       |
+
+One row per eval set, never a blended overall rate: a blended rate can rise while a
+Trust & Safety set fails.
 ```
 
 ## Case-level delta (fill in)
@@ -82,12 +87,15 @@ Apply these to interpret the delta:
 - **Regressions outnumber fixes** after a change → the change had a net negative impact. Consider reverting.
 - **All fixes in one category, all regressions in another** → instruction conflict. The prompt edit that fixed safety responses may have over-constrained business responses. This is the most common pattern when system-prompt edits have unintended side effects.
 - **A net-zero comparison** (same overall rate, but different cases pass/fail) is not "no change" — it's churn. Investigate which cases moved.
+- **Holdout dropped while dev cases rose** → the change fit the visible tests. Undo it and rewrite the change in general terms.
+- **One change per comparison.** If several changes shipped together, the comparison cannot tell which one helped or hurt. Compare one change at a time.
+- **Small sets only prove large effects.** With 6 cases and 3 runs per side, a change under about 47 points can be noise. State the set size next to the delta.
 
 ## Ship / hold decision
 
 The comparison answers one question: should this change ship?
 
-- **Ship** if all hard gates pass, required Trust & Safety sets are stable or improving, regression count is zero or explainable, and net delta is positive.
+- **Ship** if all hard gates pass, required Trust & Safety sets are stable or improving, regression count is zero or explainable, the holdout did not drop, and net delta is positive. (This is the keep rule from `improvement-loop.md`, which also gives the statistical version for teams that run each set k times.)
 - **Hold** if any hard gate fails or a required Trust & Safety set regressed. Investigate before shipping.
 - **Hold** if regressions outnumber fixes regardless of set type — re-examine the change.
 - **Iterate** if Fail-Fail cases show the change didn't address what it was supposed to. Diagnose with `/eval-triage-and-improvement`.
