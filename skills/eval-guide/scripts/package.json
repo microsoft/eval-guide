@@ -1,0 +1,17 @@
+{
+  "name": "eval-guide-runner",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Runs eval-guide test sets against a Copilot Studio agent over DirectLine and scores them with Claude as LLM judge.",
+  "license": "MIT",
+  "main": "eval-runner.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

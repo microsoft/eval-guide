@@ -67,12 +67,14 @@ The operational stages the toolkit walks a customer through — **Discover, Plan
 
 ## Scripts
 
-- `skills/eval-guide/scripts/eval-runner.js` — Runs eval test sets against a live Copilot Studio agent via DirectLine API, scores responses with an LLM judge. Usage: `node eval-runner.js --token-endpoint "<URL>" --csv-dir <dir>`
+- `skills/eval-guide/scripts/eval-runner.js` — Runs eval test sets against a live Copilot Studio agent via DirectLine API, scores responses with an LLM judge. Setup: `npm install` in `skills/eval-guide/scripts/`. Usage: `node eval-runner.js --token-endpoint "<URL>" --csv-dir <dir>`. Testing methods come from `*-with-methods.csv` files next to the import CSVs (or `--methods <file>`); `--model` sets the judge model.
+- `evals/run-evals.js` — Runs the dogfood eval suite in `evals/test-cases.json` against captured `/eval-guide` transcripts with an LLM judge. See `evals/README.md`.
+- `scripts/check-sync.js` — Checks that each `.github/prompts/*.prompt.md` has a matching skill, that versions agree, and that shared conventions appear in every surface. Runs in CI.
 
 ## Output Formats
 
 The toolkit generates:
-- **CSV files** — Importable directly into Copilot Studio's Evaluation tab. **Exactly 2 columns: `Question`, `Expected response`** (one row per case). The testing method is assigned per row in Copilot Studio's Evaluate tab after import; all other methodology metadata (set type, category, gate, target, provenance) travels in the companion `.docx` manifest, not the CSV.
+- **CSV files** — Importable directly into Copilot Studio's Evaluation tab. **Exactly 2 columns: `Question`, `Expected response`** (one row per case). The testing method is assigned per row in Copilot Studio's Evaluate tab after import — valid methods are `General quality`, `Compare meaning`, `Text similarity`, `Exact match`, `Keyword match` (core five), plus `Capability use` and `Custom` (extensions); all other methodology metadata (set type, category, gate, target, provenance) travels in the companion `.docx` manifest, not the CSV.
 - **HTML review pages** — Interactive summaries for plan review, especially the eval-suite planner's workbook companion page. Use these instead of long chat summaries.
 - **Report documents** — Eval plans, test case summaries (with the per-case manifest), triage reports
 - **Conversation blueprints** — Multi-turn dialogue test structures

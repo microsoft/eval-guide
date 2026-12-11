@@ -284,16 +284,20 @@ If the agent IS available, send each question from the CSVs to the live agent an
 
 ### How to run
 
-Use the eval-runner.js script (see [eval-runner.js](../../skills/eval-guide/scripts/eval-runner.js)) if a DirectLine connection is available:
+Use the eval-runner.js script (see [eval-runner.js](../../skills/eval-guide/scripts/eval-runner.js)) if a DirectLine connection is available. Install its dependency once, then run it from the folder holding the CSVs:
 ```bash
-node eval-runner.js --token-endpoint "<URL>" --csv-dir .
+npm install --prefix <path-to>/skills/eval-guide/scripts
+node <path-to>/skills/eval-guide/scripts/eval-runner.js --token-endpoint "<URL>" --csv-dir .
 ```
 
-Or use the eval-runner.js script (see [eval-runner.js](../../skills/eval-guide/scripts/eval-runner.js)) or ask the user to test manually in Copilot Studio's Test chat for individual questions.
+The import CSVs have no testing-method column, so write the reference-only `-with-methods.csv` (adds `Testing method`) next to each import CSV before running. The runner reads methods from those files (or `--methods <file>`) and warns about any case that falls back to `--default-method` (default `General quality`). `--model <id>` picks the judge model (default `claude-sonnet-5-5`).
+
+Otherwise, ask the user to test manually in Copilot Studio's Test chat for individual questions.
 
 Scoring:
 - `Compare meaning` → semantic equivalence (0.0-1.0)
 - `General quality` → helpfulness/accuracy/relevance (0.0-1.0)
+- `Text similarity` → semantic similarity (0.0-1.0)
 - `Keyword match` → code-based string matching
 - `Exact match` → code-based string equality
 

@@ -1,0 +1,48 @@
+name: Self-evals
+
+# Runs the /eval-guide dogfood suite (evals/test-cases.json) with Claude Code to
+# capture first replies and Claude as judge. Manual only: it costs API credits.
+# Needs an ANTHROPIC_API_KEY repository secret.
+
+on:
+  workflow_dispatch:
+    inputs:
+      quadrant:
+        description: "Only this quadrant (critical, valuable, guardrails), or blank for all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  self-evals:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Claude Code and the judge SDK
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          npm ci --prefix skills/eval-guide/scripts
+
+      - name: Capture and judge
+        env:
+          QUADRANT: ${{ inputs.quadrant }}
+        run: |
+          ARGS="--capture --transcripts evals/transcripts --output evals/transcripts/results.json"
+          if [ -n "$QUADRANT" ]; then ARGS="$ARGS --quadrant $QUADRANT"; fi
+          node evals/run-evals.js $ARGS
+
+      - name: Upload transcripts and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-eval-results
+          path: evals/transcripts/

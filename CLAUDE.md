@@ -9,7 +9,7 @@ This is a **content/plugin repository**, not an application. It ships an AI-agen
 - **Claude Code plugin** — skills under `skills/*/SKILL.md`, registered via `.claude-plugin/plugin.json` and `marketplace.json`.
 - **GitHub Copilot prompts** — equivalent prompts under `.github/prompts/*.prompt.md`, with always-on instructions in `.github/copilot-instructions.md`.
 
-There is no build, no test runner, no lint step. Changes are validated by running the skills end-to-end against an agent description.
+There is no build step. Changes are validated by running the skills end-to-end against an agent description, plus a few checks that CI runs on every PR: `node scripts/check-sync.js` (skills ↔ prompts headings, versions, docs, Markdown links), the eval runner's unit tests (`npm test` in `skills/eval-guide/scripts/`), `node evals/run-evals.js --dry-run`, and `python scripts/check-dashboards.py`. The dogfood behavior evals in `evals/` run with `node evals/run-evals.js` (see `evals/README.md`).
 
 `AGENTS.md` is the master cross-tool instruction file. `README.md` is the canonical user-facing docs. When changing user-visible behavior, keep all three (`README.md`, `AGENTS.md`, `.github/copilot-instructions.md`) in sync — they each describe the same routing table for a different audience.
 
@@ -35,21 +35,23 @@ When editing one stage's behavior, check whether the corresponding standalone sk
 `/eval-guide` uses interactive review surfaces instead of asking "does this look right?" in chat. Stage 1 Plan produces a populated workbook plus `eval-suite-<agent>-<date>-review.html`. Generate and Interpret use the dashboard server flow:
 
 1. Skill writes stage data to `stage-N-data.json`.
-2. Skill launches `python skills/eval-guide/dashboard/serve.py --stage <name> --data stage-N-data.json`.
-3. `serve.py` injects the JSON into a template (`dashboard/templates/<stage>.html` composed into `base.html`), writes a standalone HTML file next to the data file, and opens it in the browser.
-4. The user edits inline; on Confirm/Request Changes, a feedback JSON downloads. They save it next to the data file.
-5. `serve.py` detects `<stage>-feedback.json` on disk and exits.
-6. Skill reads the feedback file. **No `.docx` or `.csv` is generated until the user confirms via the dashboard.**
+2. Skill launches `python skills/eval-guide/dashboard/serve.py --stage <name> --serve --data stage-N-data.json`; the command blocks.
+3. `serve.py` injects the JSON into a template (`dashboard/templates/<stage>.html` composed into `base.html`) and serves it on `http://localhost:3118`.
+4. The user edits inline (edits auto-save to the local server). On **Approve & Continue** or **Incorporate Changes & Regenerate**, the browser POSTs to `/api/feedback`.
+5. `serve.py` prints the feedback JSON to stdout between `===EVAL_GUIDE_FEEDBACK_BEGIN===` / `===EVAL_GUIDE_FEEDBACK_END===` and exits. No file is downloaded or moved.
+6. Skill parses the feedback from stdout. **No `.docx` or `.csv` is generated until the user confirms via the dashboard.**
 
 Stage names map to file names for served dashboards: `generate` (2), `interpret` (4). Stage 3 (Run) executes tests directly with no dashboard. The planner HTML review page follows `skills/eval-guide/plan-review-page.md`; served dashboard templates live in `dashboard/templates/`, with example stage data in `dashboard/examples/`.
 
 ### Eval execution path (Stage 3)
 
-`skills/eval-guide/scripts/eval-runner.js` is a Node script that talks to a live Copilot Studio agent over DirectLine, runs CSV test cases, and uses the Anthropic SDK as an LLM judge for `Compare meaning` / `General quality` methods. It requires `ANTHROPIC_API_KEY` and either `--token-endpoint` or `--directline-secret`.
+`skills/eval-guide/scripts/eval-runner.js` is a Node script that talks to a live Copilot Studio agent over DirectLine, runs CSV test cases, and uses the Anthropic SDK as an LLM judge for `Compare meaning` / `General quality` methods. It requires `ANTHROPIC_API_KEY` and either `--token-endpoint` or `--directline-secret`, and its SDK dependency is declared in `skills/eval-guide/scripts/package.json` (`npm install` there once).
 
 ```bash
 node skills/eval-guide/scripts/eval-runner.js --token-endpoint <url> --csv-dir <dir>
 ```
+
+Because import CSVs carry no testing method, the runner resolves methods from a `Testing method` column, then from `*-with-methods.csv` files next to the test CSVs (or `--methods <file>`), then `--default-method`. `--model` / `EVAL_JUDGE_MODEL` set the judge model (default `claude-sonnet-5-5`). Unit tests live in `skills/eval-guide/scripts/test/`.
 
 This is the only stage that requires a running agent.
 
@@ -57,7 +59,7 @@ This is the only stage that requires a running agent.
 
 Every `/eval-guide` invocation runs `bin/eval-guide-update-check` from the SKILL.md `preamble:` block. The script compares `VERSION` against `microsoft/eval-guide@main` on GitHub and prints `UPGRADE_AVAILABLE <old> <new>` / `JUST_UPGRADED <old> <new>` / nothing. The skill body has explicit handling instructions for each output. State (config, snooze, just-upgraded marker) lives in `~/.eval-guide/`.
 
-When bumping a release: edit `VERSION`, update `.claude-plugin/plugin.json` and `marketplace.json` versions, and merge to `main` so the remote check picks up the new version.
+When bumping a release: edit `VERSION`, update `.claude-plugin/plugin.json`, `marketplace.json`, and `skills/eval-guide/scripts/package.json` versions (`check-sync.js` enforces they match), add a `CHANGELOG.md` entry, and merge to `main` so the remote check picks up the new version.
 
 ## Conventions to preserve
 

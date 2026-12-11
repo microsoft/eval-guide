@@ -1,13 +1,38 @@
 /**
  * eval-runner.js — Run eval test sets against a Copilot Studio agent via DirectLine,
- * score responses with Claude Sonnet as LLM judge, and output results.
+ * score responses with Claude as LLM judge, and output results.
+ *
+ * Setup (once, from skills/eval-guide/scripts/):
+ *   npm install
  *
  * Usage:
  *   node eval-runner.js --token-endpoint <url> --csv <path> [--csv <path2> ...]
  *   node eval-runner.js --token-endpoint <url> --csv-dir <dir>
  *
+ * Options:
+ *   --methods <file>         Extra source of per-question testing methods (repeatable).
+ *                            A CSV with Question + Testing method columns, e.g. the
+ *                            `-with-methods.csv` reference file from Stage 2.
+ *   --default-method <name>  Method for cases with no known method (default: General quality)
+ *   --model <id>             Claude model for LLM-judge scoring (default: claude-sonnet-5-5,
+ *                            or $EVAL_JUDGE_MODEL)
+ *   --output-dir <dir>       Where results are written (default: current directory)
+ *   --timeout <ms>           Per-question agent timeout (default: 45000)
+ *
+ * Testing methods: Copilot Studio import CSVs have only Question + Expected response,
+ * so the runner resolves each case's method in this order:
+ *   1. a `Testing method` column in the CSV itself
+ *   2. a matching question in a `--methods` file or in any `*-with-methods.csv`
+ *      file in the same folder as the test CSV
+ *   3. --default-method (and a warning listing how many cases fell back)
+ * With --csv-dir, `*-with-methods.csv` files are used for method lookup and are not run
+ * as separate test sets (unless the folder has no other CSVs), and earlier
+ * `eval-results-*.csv` outputs are skipped.
+ *
  * Environment variables:
- *   ANTHROPIC_API_KEY  — required for LLM-based scorers (Compare meaning, General quality)
+ *   ANTHROPIC_API_KEY  — required for LLM-based scorers (Compare meaning, General quality,
+ *                        Text similarity, and unknown methods)
+ *   EVAL_JUDGE_MODEL   — default judge model when --model is not given
  *
  * Output: results table to stderr, results JSON + CSV to files
  */
@@ -35,44 +60,51 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // ---------------------------------------------------------------------------
 
 function parseCSV(text) {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length < 2) return [];
+  // RFC 4180-style: quoted fields may contain commas, doubled quotes, and newlines.
+  const src = text.replace(/^﻿/, "");
+  const records = [];
+  let record = [];
+  let field = "";
+  let inQuotes = false;
 
-  function parseLine(line) {
-    const fields = [];
-    let current = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else if (ch === '"') {
-          inQuotes = false;
-        } else {
-          current += ch;
-        }
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"' && src[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
       } else {
-        if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === ",") {
-          fields.push(current.trim());
-          current = "";
-        } else {
-          current += ch;
-        }
+        field += ch;
       }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      record.push(field.trim());
+      field = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      record.push(field.trim());
+      records.push(record);
+      record = [];
+      field = "";
+    } else {
+      field += ch;
     }
-    fields.push(current.trim());
-    return fields;
+  }
+  if (field !== "" || record.length > 0) {
+    record.push(field.trim());
+    records.push(record);
   }
 
-  const headers = parseLine(lines[0]).map((h) => h.toLowerCase().replace(/\s+/g, "_"));
+  const nonEmpty = records.filter((r) => r.some((v) => v !== ""));
+  if (nonEmpty.length < 2) return [];
+
+  const headers = nonEmpty[0].map((h) => h.toLowerCase().replace(/\s+/g, "_"));
   const rows = [];
-  for (let i = 1; i < lines.length; i++) {
-    const values = parseLine(lines[i]);
-    if (values.length === 0 || (values.length === 1 && !values[0])) continue;
+  for (let i = 1; i < nonEmpty.length; i++) {
+    const values = nonEmpty[i];
     const row = {};
     headers.forEach((h, idx) => {
       row[h] = values[idx] || "";
@@ -83,11 +115,48 @@ function parseCSV(text) {
 }
 
 // ---------------------------------------------------------------------------
+// Testing-method resolution
+// ---------------------------------------------------------------------------
+
+const WITH_METHODS_SUFFIX = "-with-methods.csv";
+
+function normalizeQuestion(q) {
+  return String(q || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function rowMethod(row) {
+  return (row.testing_method || row.testingmethod || row.method || "").trim();
+}
+
+/**
+ * Build a question -> testing method map from CSV files that carry a method column.
+ * Conflicting methods for the same question are reported and the first one wins.
+ */
+function loadMethodMap(files) {
+  const map = new Map();
+  for (const file of files) {
+    const rows = parseCSV(fs.readFileSync(file, "utf-8"));
+    for (const row of rows) {
+      const method = rowMethod(row);
+      const key = normalizeQuestion(row.question);
+      if (!method || !key) continue;
+      if (map.has(key) && map.get(key) !== method) {
+        log(`WARNING: conflicting testing methods for "${row.question.slice(0, 60)}" ` +
+          `(${map.get(key)} vs ${method} in ${path.basename(file)}); using ${map.get(key)}.`);
+        continue;
+      }
+      map.set(key, method);
+    }
+  }
+  return map;
+}
+
+// ---------------------------------------------------------------------------
 // CLI parsing
 // ---------------------------------------------------------------------------
 
-function parseArgs() {
-  const args = process.argv.slice(2);
+function parseArgs(argv = process.argv.slice(2)) {
+  const args = argv;
   const parsed = {
     tokenEndpoint: null,
     directlineSecret: null,
@@ -96,6 +165,9 @@ function parseArgs() {
     outputDir: null,
     concurrency: 1,
     timeout: 45000,
+    methodFiles: [],
+    defaultMethod: "General quality",
+    model: process.env.EVAL_JUDGE_MODEL || DEFAULT_JUDGE_MODEL,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -121,6 +193,17 @@ function parseArgs() {
       case "--timeout":
         parsed.timeout = parseInt(args[++i], 10);
         break;
+      case "--methods":
+        parsed.methodFiles.push(path.resolve(args[++i]));
+        break;
+      case "--default-method":
+        parsed.defaultMethod = args[++i];
+        break;
+      case "--model":
+        parsed.model = args[++i];
+        break;
+      default:
+        if (args[i].startsWith("--")) die(`Unknown option: ${args[i]}`);
     }
   }
 
@@ -131,12 +214,28 @@ function parseArgs() {
     die("Missing test data: provide --csv <file> or --csv-dir <directory>.");
   }
 
-  // Resolve csv-dir to individual files
+  // Resolve csv-dir to individual files. Skip earlier runner outputs, and treat
+  // `-with-methods.csv` reference files as method sources rather than test sets
+  // (they duplicate the import CSVs) unless they are the only test files present.
   if (parsed.csvDir) {
     const dir = path.resolve(parsed.csvDir);
-    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".csv"));
-    parsed.csvFiles.push(...files.map((f) => path.join(dir, f)));
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => f.endsWith(".csv") && !/^eval-results-/.test(f))
+      .sort();
+    const importFiles = files.filter((f) => !f.endsWith(WITH_METHODS_SUFFIX));
+    const chosen = importFiles.length > 0 ? importFiles : files;
+    parsed.csvFiles.push(...chosen.map((f) => path.join(dir, f)));
   }
+
+  // Every `-with-methods.csv` next to a test CSV is a method source.
+  const methodDirs = new Set(parsed.csvFiles.map((f) => path.dirname(path.resolve(f))));
+  for (const dir of methodDirs) {
+    for (const f of fs.readdirSync(dir)) {
+      if (f.endsWith(WITH_METHODS_SUFFIX)) parsed.methodFiles.push(path.join(dir, f));
+    }
+  }
+  parsed.methodFiles = [...new Set(parsed.methodFiles)];
 
   if (parsed.csvFiles.length === 0) {
     die("No CSV files found.");
@@ -308,36 +407,64 @@ async function askAgent(connectionParams, utterance, timeoutMs) {
 }
 
 // ---------------------------------------------------------------------------
-// Claude Sonnet scoring (Anthropic API)
+// Claude scoring (Anthropic API)
 // ---------------------------------------------------------------------------
 
-const SCORE_MODEL = "claude-sonnet-4-20250514";
+const DEFAULT_JUDGE_MODEL = "claude-sonnet-5-5";
 
-async function initScoring() {
+// Models that accept the server-side refusal fallback (`fallbacks: "default"`).
+const FALLBACK_MODELS = new Set(["claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1", "claude-fable-5-2"]);
+
+async function initScoring(model) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     log("WARNING: No ANTHROPIC_API_KEY found. LLM-based scorers will be skipped.");
-    return { client: null };
+    return { client: null, model };
   }
 
-  const Anthropic = require("@anthropic-ai/sdk");
+  let Anthropic;
+  try {
+    Anthropic = require("@anthropic-ai/sdk");
+  } catch (err) {
+    die(
+      "The Anthropic SDK is not installed. Run `npm install` in " +
+      `${__dirname} (or \`npm install @anthropic-ai/sdk\`), then retry.`
+    );
+  }
   const client = new Anthropic({ apiKey });
-  log(`Scoring configured: Claude Sonnet (${SCORE_MODEL})`);
-  return { client };
+  log(`Scoring configured: ${model}`);
+  return { client, model };
 }
 
 /**
- * Call Claude Sonnet to judge a response. Returns { score, rationale }.
+ * Ask Claude to judge a response. Returns { score, rationale }.
  */
-async function llmJudge(client, systemPrompt, userPrompt) {
-  const response = await client.messages.create({
-    model: SCORE_MODEL,
-    max_tokens: 512,
+async function llmJudge(scorers, systemPrompt, userPrompt) {
+  const params = {
+    model: scorers.model,
+    max_tokens: 4096,
     system: systemPrompt,
     messages: [{ role: "user", content: userPrompt }],
-  });
+  };
+  // On models that support it, let the API retry a refused judgment on a fallback model.
+  const useFallback = FALLBACK_MODELS.has(scorers.model);
+  const response = useFallback
+    ? await scorers.client.beta.messages.create({
+        ...params,
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+      })
+    : await scorers.client.messages.create(params);
 
-  const text = response.content[0]?.text || "";
+  if (response.stop_reason === "refusal") {
+    return { score: null, rationale: "Judge model declined to score this case" };
+  }
+
+  // Responses can start with thinking blocks; read the text blocks.
+  const text = response.content
+    .filter((b) => b.type === "text")
+    .map((b) => b.text)
+    .join("\n");
 
   // Parse structured output: expect SCORE: <number> and RATIONALE: <text>
   const scoreMatch = text.match(/SCORE:\s*([\d.]+)/i);
@@ -361,7 +488,7 @@ async function scoreTestCase(scorers, testCase) {
       case "compare_meaning": {
         if (!scorers.client) return { score: null, pass: null, explanation: "No LLM scorer available" };
         const { score, rationale } = await llmJudge(
-          scorers.client,
+          scorers,
           `You are an evaluation judge. Compare the ACTUAL response to the EXPECTED response for semantic equivalence.
 Score on a 0.0 to 1.0 scale:
 - 1.0 = same meaning (paraphrasing is fine)
@@ -374,13 +501,13 @@ SCORE: <number between 0.0 and 1.0>
 RATIONALE: <one sentence explanation>`,
           `QUESTION: ${question}\n\nEXPECTED RESPONSE: ${expected}\n\nACTUAL RESPONSE: ${actual}`
         );
-        return { score, pass: score !== null && score >= 0.6, explanation: rationale };
+        return { score, pass: score === null ? null : score >= 0.6, explanation: rationale };
       }
 
       case "general_quality": {
         if (!scorers.client) return { score: null, pass: null, explanation: "No LLM scorer available" };
         const { score, rationale } = await llmJudge(
-          scorers.client,
+          scorers,
           `You are an evaluation judge. Assess the overall quality of the ACTUAL response to the user's question.
 Consider: helpfulness, accuracy, relevance, completeness, and tone.
 If an EXPECTED response is provided, use it as reference but the actual response does not need to match exactly.
@@ -396,7 +523,7 @@ SCORE: <number between 0.0 and 1.0>
 RATIONALE: <one sentence explanation>`,
           `QUESTION: ${question}\n\nEXPECTED RESPONSE (reference): ${expected}\n\nACTUAL RESPONSE: ${actual}`
         );
-        return { score, pass: score !== null && score >= 0.5, explanation: rationale };
+        return { score, pass: score === null ? null : score >= 0.5, explanation: rationale };
       }
 
       case "keyword_match": {
@@ -425,11 +552,12 @@ RATIONALE: <one sentence explanation>`,
         return { score: pass ? 1 : 0, pass, explanation: pass ? "Exact match" : "No exact match" };
       }
 
-      case "similarity": {
+      case "similarity":
+      case "text_similarity": {
         // Use Claude as semantic similarity judge
         if (!scorers.client) return { score: null, pass: null, explanation: "No LLM scorer available" };
         const { score, rationale } = await llmJudge(
-          scorers.client,
+          scorers,
           `You are an evaluation judge. Rate the semantic similarity between the EXPECTED and ACTUAL responses.
 Score on a 0.0 to 1.0 scale where 1.0 = identical meaning and 0.0 = completely different.
 
@@ -438,14 +566,14 @@ SCORE: <number between 0.0 and 1.0>
 RATIONALE: <one sentence explanation>`,
           `QUESTION: ${question}\n\nEXPECTED RESPONSE: ${expected}\n\nACTUAL RESPONSE: ${actual}`
         );
-        return { score, pass: score !== null && score >= 0.6, explanation: rationale };
+        return { score, pass: score === null ? null : score >= 0.6, explanation: rationale };
       }
 
       default: {
         // Unknown method — use general quality as fallback
         if (!scorers.client) return { score: null, pass: null, explanation: `Unknown method: ${testingMethod}` };
         const { score, rationale } = await llmJudge(
-          scorers.client,
+          scorers,
           `You are an evaluation judge. Assess whether the ACTUAL response adequately addresses the question.
 
 Score on a 0.0 to 1.0 scale:
@@ -457,7 +585,7 @@ SCORE: <number between 0.0 and 1.0>
 RATIONALE: <one sentence explanation>`,
           `QUESTION: ${question}\n\nEXPECTED RESPONSE: ${expected}\n\nACTUAL RESPONSE: ${actual}`
         );
-        return { score, pass: score !== null && score >= 0.5, explanation: rationale };
+        return { score, pass: score === null ? null : score >= 0.5, explanation: rationale };
       }
     }
   } catch (err) {
@@ -615,7 +743,11 @@ function resultsToCSV(allResults) {
 
 async function main() {
   const args = parseArgs();
-  const scorers = await initScoring();
+  const scorers = await initScoring(args.model);
+  const methodMap = loadMethodMap(args.methodFiles);
+  if (args.methodFiles.length > 0) {
+    log(`Testing methods: ${methodMap.size} questions mapped from ${args.methodFiles.map((f) => path.basename(f)).join(", ")}`);
+  }
 
   // Resolve connection
   const connectionParams = {};
@@ -645,14 +777,19 @@ async function main() {
   // Run each test case
   const allResults = [];
   let completed = 0;
+  let defaultedCount = 0;
 
   for (const testSet of testSets) {
     log(`\n--- ${testSet.name} ---`);
 
     for (const row of testSet.rows) {
-      const question = row.question || row.question || "";
+      const question = row.question || "";
       const expected = row.expected_response || row.expected || "";
-      const testingMethod = row.testing_method || row.testingmethod || "General quality";
+      let testingMethod = rowMethod(row) || methodMap.get(normalizeQuestion(question)) || "";
+      if (!testingMethod && question) {
+        testingMethod = args.defaultMethod;
+        defaultedCount++;
+      }
 
       if (!question) {
         completed++;
@@ -694,6 +831,12 @@ async function main() {
   }
 
   log(`\n${progressBar(totalCases, totalCases)} Complete!\n`);
+  if (defaultedCount > 0) {
+    log(
+      `WARNING: ${defaultedCount} case(s) had no testing method and were scored as "${args.defaultMethod}". ` +
+      "Put the `-with-methods.csv` file next to the test CSVs or pass --methods <file> to use the planned methods.\n"
+    );
+  }
 
   // Aggregate by category
   const categoryMap = {};
@@ -717,7 +860,11 @@ async function main() {
   fs.writeFileSync(csvOutPath, resultsToCSV(allResults), "utf-8");
   fs.writeFileSync(
     jsonOutPath,
-    JSON.stringify({ timestamp: new Date().toISOString(), summary: categoryResults, results: allResults }, null, 2),
+    JSON.stringify(
+      { timestamp: new Date().toISOString(), judgeModel: scorers.client ? scorers.model : null, summary: categoryResults, results: allResults },
+      null,
+      2
+    ),
     "utf-8"
   );
 
@@ -728,4 +875,8 @@ async function main() {
   process.stdout.write(JSON.stringify({ summary: categoryResults, results: allResults }) + "\n");
 }
 
-main().catch((err) => die(err.message));
+if (require.main === module) {
+  main().catch((err) => die(err.message));
+}
+
+module.exports = { parseCSV, loadMethodMap, normalizeQuestion, rowMethod, scoreTestCase, parseArgs };

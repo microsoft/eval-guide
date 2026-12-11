@@ -686,17 +686,31 @@ Stage 3 turns the eval set into evidence. Run your CSVs against the live agent a
 
 ### How to run (CLI path)
 
+One-time setup (installs the Anthropic SDK next to the script):
+
 ```bash
-node eval-runner.js --token-endpoint "<URL>" --csv-dir .
+npm install --prefix <path-to>/skills/eval-guide/scripts
 ```
+
+Then run from the folder holding the Stage 2 CSVs:
+
+```bash
+node <path-to>/skills/eval-guide/scripts/eval-runner.js --token-endpoint "<URL>" --csv-dir .
+```
+
+**Make sure the runner knows each case's testing method.** The import CSVs have only `Question` and `Expected response`, so before a CLI run write the reference-only `eval-<set-type>-<set-slug>-<date>-with-methods.csv` (adds a `Testing method` column) next to each import CSV. The runner reads methods from any `*-with-methods.csv` in the same folder (or from `--methods <file>`), runs only the import CSVs, and warns about every case that falls back to `--default-method` (default `General quality`).
+
+Useful options: `--model <id>` picks the judge model (default `claude-sonnet-5-5`, or `$EVAL_JUDGE_MODEL`); `--output-dir <dir>` changes where results land.
 
 Or use `/chat-with-agent` for individual questions via the Copilot Studio SDK.
 
 **Scoring methods:**
 - `Compare meaning` → semantic equivalence (0.0–1.0, LLM judge)
 - `General quality` → relevance / groundedness / completeness / abstention (0.0–1.0, LLM judge)
+- `Text similarity` → semantic similarity (0.0–1.0, LLM judge)
 - `Keyword match` → code-based string matching (free, deterministic)
 - `Exact match` → code-based string equality (free, deterministic)
+- `Capability use` / `Custom` → not scored by the runner's code paths; they use a generic LLM-judge rubric, so review them by hand or in Copilot Studio
 
 Required: `ANTHROPIC_API_KEY` for LLM-judge methods. Code-based methods run free.
 

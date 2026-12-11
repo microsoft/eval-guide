@@ -58,3 +58,9 @@ __pycache__/
 
 # User-global install backups (created by bin/eval-guide-sync-dev)
 *.backup-pre-sync-*
+
+# Node dependencies for the eval runner
+node_modules/
+
+# Self-eval transcripts and results (evals/run-evals.js)
+evals/transcripts/

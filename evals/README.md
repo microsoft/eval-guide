@@ -14,9 +14,10 @@ evals/
 ├── eval-plan.md           ← the Plan output applied to /eval-guide itself:
 │                            Agent Vision, workbook registry expectations,
 │                            methods, pass/fail conditions
-└── test-cases.json        ← the Stage 2 output: concrete test prompts + expected
-                             behaviors per criterion, structured for an LLM-judge
-                             or human-grader workflow
+├── test-cases.json        ← the Stage 2 output: concrete test prompts + expected
+│                            behaviors per criterion, structured for an LLM-judge
+│                            or human-grader workflow
+└── run-evals.js           ← captures transcripts and runs the LLM judge (Mode 2)
 ```
 
 ## How to run
@@ -37,10 +38,20 @@ This is gold-standard but slow. Use it for hard-gated Trust & Safety and deploym
 
 ### Mode 2 — LLM-judge (scalable)
 
-For each test case, run a 3-step pipeline:
+`run-evals.js` automates the capture and judge steps:
 
-1. **Capture transcript** — invoke `/eval-guide` with the `trigger_input` (manually or via [`copilot-studio:run-eval`](../skills/eval-guide/) if available). Save the AI's full response.
-2. **Run judge** — pass the transcript + `pass_conditions` + `fail_conditions` to an LLM judge (Claude Sonnet works). Use a Custom rubric with explicit Pass/Fail/Unclear labels.
+```bash
+npm install --prefix skills/eval-guide/scripts      # once: installs the Anthropic SDK
+export ANTHROPIC_API_KEY=...
+
+node evals/run-evals.js --dry-run                                     # validate test-cases.json
+node evals/run-evals.js --capture --transcripts evals/transcripts     # capture with Claude Code, then judge
+node evals/run-evals.js --transcripts evals/transcripts               # judge transcripts you saved yourself
+node evals/run-evals.js --transcripts evals/transcripts --quadrant guardrails
+```
+
+1. **Capture transcript** — with `--capture`, the script runs `claude -p "<trigger_input>" --plugin-dir <repo>` in a fresh temp folder for each case and saves the reply as `evals/transcripts/<id>.md`. This captures the **first reply only**; for cases that need several turns (dashboard confirmations, later stages), run the session by hand and save the full transcript under the same name. Existing transcripts are never overwritten.
+2. **Run judge** — each transcript is graded against its `pass_conditions` and `fail_conditions` with a Pass / Fail / Unclear rubric (default judge `claude-sonnet-5-5`; change it with `--model`). Results go to `results-<date>.json`, and the script exits non-zero when a quadrant falls below its `ship_thresholds` target. Unclear counts as not passing.
 3. **Calibrate** — for the first run, **also human-grade ~10–15% of cases** and compare to judge verdicts. If agreement < 80% (Cohen's κ < 0.6), the rubric needs sharpening before trusting the judge.
 
 LLM-judge is fast but non-deterministic (±5% variance per run). For borderline cases, run twice and take the median.
@@ -53,14 +64,16 @@ The plan covers `/eval-guide`'s six stages plus cross-cutting invariants:
 |---|---:|---|
 | Triggers | 4 | Activation and routing boundaries |
 | Discover | 4 | Agent Vision, objective, risk tier |
-| Plan | 7 | Template-preserving workbook registry and governance |
+| Plan | 9 | Template-preserving workbook registry and governance |
 | Generate | 5 | CSVs by eval set and method metadata |
 | Run | 2 | Execution/export discipline |
 | Interpret | 4 | Gate-based verdict and Step 7 triage |
 | Cross-cutting | 4 | Coaching, feedback application, and invariants |
-| **Total** | **30** | Capability + Trust & Safety coverage |
+| **Total** | **32** | Capability + Trust & Safety coverage |
 
 Coverage intentionally includes both capability checks and Trust & Safety / governance checks, because most drift shows up as missing boundaries, stale grader assumptions, template changes, or release-readiness mistakes.
+
+The **Self-evals** GitHub Actions workflow (`.github/workflows/self-evals.yml`, run manually from the Actions tab) does the capture-and-judge run in CI and uploads the transcripts and results. It needs an `ANTHROPIC_API_KEY` repository secret.
 
 ## When to re-run
 
