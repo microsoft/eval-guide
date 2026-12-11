@@ -1,8 +1,25 @@
 # eval-guide
 
+**Know whether your AI agent is ready to ship.** eval-guide walks you from "what should I even test?" to a SHIP / ITERATE / BLOCK verdict, inside the coding assistant you already use.
+
+[![GitHub stars](https://img.shields.io/github/stars/microsoft/eval-guide?style=social)](https://github.com/microsoft/eval-guide/stargazers)
+[![Latest release](https://img.shields.io/github/v/release/microsoft/eval-guide?sort=semver)](https://github.com/microsoft/eval-guide/releases)
+[![CI](https://github.com/microsoft/eval-guide/actions/workflows/ci.yml/badge.svg)](https://github.com/microsoft/eval-guide/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Discussions](https://img.shields.io/github/discussions/microsoft/eval-guide)](https://github.com/microsoft/eval-guide/discussions)
+
 AI agent evaluation toolkit for [Copilot Studio](https://copilotstudio.microsoft.com). Plan evals, generate test cases, interpret results, and triage failures — from Claude Code or GitHub Copilot.
 
 Grounded in Microsoft's [Eval Scenario Library](https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/evaluation-checklist), [Triage & Improvement Playbook](https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/evaluation-iterative-framework), [Common Evaluation Approaches](https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/architecture/common-evaluation-approaches), and MS Learn agent evaluation documentation.
+
+### Why eval-guide
+
+- **Methodology, not just a test runner.** Every stage follows Microsoft's 10-step agent evaluation playbook, and the skills explain their reasoning so your team learns the method as it goes.
+- **Useful before your agent exists.** Discover, Plan and Generate work from a plain description of the agent. No running agent, no API keys.
+- **Review in the browser, not in chat.** Each stage opens an editable review page; nothing is written until you approve it.
+- **Free and open source.** MIT licensed. It runs in your own Claude Code or GitHub Copilot, so there is no extra service to pay for.
+
+If eval-guide helps you ship a better agent, please ⭐ **star the repo**. It is how other agent builders find it, and it tells us what to keep investing in.
 
 ## Install
 
@@ -39,6 +56,16 @@ Tell me about your agent — what does it do, who uses it, and what does "good" 
 ```
 
 Works the same in both Claude Code and GitHub Copilot.
+
+### Try it in five minutes on the sample agent
+
+No agent of your own yet? The repo ships a realistic one, the [Contoso Benefits Assistant](workshop/sample-agent.yaml) (a RAG agent in Microsoft Teams). After installing:
+
+```
+> /eval-guide Plan and generate evals for the agent described in workshop/sample-agent.yaml
+```
+
+You get a risk tier, an eval plan with capability and trust & safety sets, pass-rate gates, and importable test-case CSVs, all from the description. In GitHub Copilot, attach `eval-guide.prompt.md` and reference the same file.
 
 The toolkit walks you through five operational stages over Microsoft's ***Practical Guidance on Agent Evaluation* — 10-step playbook** (the canonical methodology spine, in `skills/eval-guide/playbook.md`):
 
@@ -171,6 +198,9 @@ eval-guide/
 │   ├── plugin.json
 │   └── marketplace.json
 ├── .github/
+│   ├── ISSUE_TEMPLATE/           # Bug report and feature request forms
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   ├── release.yml               # Categories for generated release notes
 │   ├── copilot-instructions.md   # GitHub Copilot always-on instructions
 │   ├── prompts/                  # GitHub Copilot prompt files (one per skill)
 │   │   ├── eval-guide.prompt.md
@@ -181,6 +211,7 @@ eval-guide/
 │   │   └── eval-faq.prompt.md
 │   └── workflows/
 │       ├── ci.yml                # Sync check, runner tests, eval-suite and dashboard checks
+│       ├── release.yml           # Publishes a GitHub Release when VERSION changes on main
 │       └── self-evals.yml        # Manual: run the dogfood evals with Claude Code + LLM judge
 ├── bin/                          # CLI utilities
 │   ├── eval-guide-update-check   # Version check (local vs GitHub remote)
@@ -224,8 +255,12 @@ eval-guide/
 ├── AGENTS.md                     # Agent instructions (GitHub Copilot agent mode + other AI tools)
 ├── CLAUDE.md                     # Claude Code project instructions
 ├── CHANGELOG.md
+├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
 ├── README.md
+├── ROADMAP.md                    # What's planned next; discuss in GitHub Discussions
+├── SECURITY.md
+├── SUPPORT.md                    # Where to ask questions and report bugs
 └── VERSION                       # Current release version (semver)
 ```
 
@@ -252,9 +287,22 @@ python scripts/check-dashboards.py             # example dashboards render
 
 To check that `/eval-guide` itself still behaves, run the dogfood eval suite in [`evals/`](evals/README.md), locally or through the manual **Self-evals** workflow. Release notes are in [CHANGELOG.md](CHANGELOG.md).
 
+## Community and support
+
+| I want to… | Go to |
+|---|---|
+| Ask a question or share how I use eval-guide | [GitHub Discussions](https://github.com/microsoft/eval-guide/discussions) |
+| Report a bug | [Open a bug report](https://github.com/microsoft/eval-guide/issues/new?template=bug_report.yml) |
+| Suggest a feature or a new eval scenario | [Open a feature request](https://github.com/microsoft/eval-guide/issues/new?template=feature_request.yml) |
+| Report a security vulnerability | [SECURITY.md](SECURITY.md) (please don't open a public issue) |
+| See what's planned | [ROADMAP.md](ROADMAP.md) |
+| See what changed | [CHANGELOG.md](CHANGELOG.md) and [Releases](https://github.com/microsoft/eval-guide/releases) |
+
+More detail on where to get help is in [SUPPORT.md](SUPPORT.md). To get notified of new releases, click **Watch → Custom → Releases** at the top of the repo.
+
 ## Contributing
 
-This project welcomes contributions and suggestions. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+Contributions are welcome, from fixing a typo to adding a new eval scenario. Issues labelled [`good first issue`](https://github.com/microsoft/eval-guide/labels/good%20first%20issue) are a good place to start. See [CONTRIBUTING.md](CONTRIBUTING.md) for how the repo is laid out, the checks to run, and how releases work. This project follows the [Microsoft Open Source Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

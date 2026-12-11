@@ -1,0 +1,13 @@
+# Categories for GitHub's generated release notes.
+changelog:
+  exclude:
+    labels: ["skip-changelog"]
+  categories:
+    - title: New features
+      labels: ["enhancement"]
+    - title: Bug fixes
+      labels: ["bug"]
+    - title: Docs
+      labels: ["documentation"]
+    - title: Other changes
+      labels: ["*"]

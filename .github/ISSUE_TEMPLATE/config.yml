@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/microsoft/eval-guide/discussions/categories/q-a
+    about: How-to and methodology questions go to GitHub Discussions, where answers help everyone.
+  - name: Report a security vulnerability
+    url: https://aka.ms/SECURITY.md
+    about: Please report security issues privately, not as a public issue.

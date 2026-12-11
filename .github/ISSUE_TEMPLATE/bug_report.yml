@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in eval-guide doesn't work the way the docs say it should.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please don't include confidential agent details, secrets, or customer data.
+  - type: input
+    id: version
+    attributes:
+      label: eval-guide version
+      description: From the `VERSION` file, or the version the update check prints.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where are you running it?
+      options:
+        - Claude Code
+        - GitHub Copilot
+        - eval-runner.js from the command line
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Skill or stage
+      options:
+        - /eval-guide — 0. Discover
+        - /eval-guide — 1. Plan
+        - /eval-guide — 2. Generate & Baseline
+        - /eval-guide — 3. Run
+        - /eval-guide — 4. Interpret & Improve
+        - /eval-suite-planner
+        - /eval-generator
+        - /eval-result-interpreter
+        - /eval-triage-and-improvement
+        - /eval-faq
+        - Dashboard / review page
+        - Install or update
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Paste error output if there is any.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How can we reproduce it?
+      description: The prompt you gave, or the steps. Using `workshop/sample-agent.yaml` makes it easiest for us to reproduce.
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "macOS 15, Windows 11, Ubuntu 24.04…"

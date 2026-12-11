@@ -3,6 +3,22 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [semver](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- README: one-line pitch, badges (stars, release, CI, license, Discussions), a "Why eval-guide" section, a
+  five-minute quick start on `workshop/sample-agent.yaml`, and a Community and support table.
+- `SUPPORT.md`, `CODE_OF_CONDUCT.md`, and `ROADMAP.md`.
+- Issue forms for bug reports and feature or eval-scenario requests, with blank issues routed to
+  Discussions, and a pull request template with the repo's sync and test checklist.
+- `.github/workflows/release.yml`: when `VERSION` changes on `main`, tags `vX.Y.Z` and publishes a GitHub
+  Release with the matching changelog section. `.github/release.yml` groups generated release notes by label.
+
+### Changed
+- CONTRIBUTING.md: ways to contribute without code, how issues are triaged, how to try a change locally
+  with `bin/eval-guide-sync-dev`, and the release steps now use the Unreleased section and the Release
+  workflow.
+
 ## [1.1.0] - 2026-12-11
 
 ### Fixed

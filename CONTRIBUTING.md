@@ -12,6 +12,35 @@ This project has adopted the [Microsoft Open Source Code of Conduct](https://ope
 For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or
 contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
 
+## Ways to contribute
+
+You don't need to write code to help:
+
+- **Answer a question** in [GitHub Discussions](https://github.com/microsoft/eval-guide/discussions).
+- **Report a bug or a confusing step** with the [bug report form](https://github.com/microsoft/eval-guide/issues/new?template=bug_report.yml).
+- **Propose an eval scenario** your agents need (a domain, a risk, a test pattern) with the
+  [feature request form](https://github.com/microsoft/eval-guide/issues/new?template=feature_request.yml).
+- **Improve the docs**: README, `USAGE.md`, the reference docs under `skills/eval-guide/`, or the FAQ.
+- **Pick up an issue** labelled [`good first issue`](https://github.com/microsoft/eval-guide/labels/good%20first%20issue)
+  or [`help wanted`](https://github.com/microsoft/eval-guide/labels/help%20wanted). Comment on it first so
+  nobody duplicates work.
+- **Share what you built** in Discussions → Show and tell. Real examples help other teams more than anything.
+
+For anything bigger than a small fix, open an issue or an Ideas discussion first so we can agree on the
+approach before you spend time on it. [ROADMAP.md](ROADMAP.md) lists where the project is heading.
+
+## How issues are triaged
+
+New issues get `needs-triage`. A maintainer then labels them `bug`, `enhancement`, or `documentation`,
+and adds `good first issue` or `help wanted` when an outside contributor could take it. Pull requests that
+fill in the [PR template](.github/PULL_REQUEST_TEMPLATE.md) and pass CI get reviewed fastest.
+
+## Trying your change in Claude Code
+
+`bin/eval-guide-sync-dev` copies `skills/eval-guide/` from your checkout into `~/.claude/skills/eval-guide/`, so you can run
+`/eval-guide` with your changes before opening a pull request. A quick end-to-end check is to run it on
+[`workshop/sample-agent.yaml`](workshop/sample-agent.yaml).
+
 ## How this repo is laid out
 
 The toolkit ships twice: as Claude Code skills (`skills/*/SKILL.md`) and as GitHub Copilot prompts
@@ -49,5 +78,8 @@ rather than restating it.
 
 1. Update `VERSION`, the versions in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and
    `skills/eval-guide/scripts/package.json` (`check-sync.js` checks they match).
-2. Add an entry to [`CHANGELOG.md`](CHANGELOG.md).
-3. Merge to `main`. Installed copies pick up the new version through `bin/eval-guide-update-check`.
+2. Move the **Unreleased** entries in [`CHANGELOG.md`](CHANGELOG.md) under a new `## [X.Y.Z] - YYYY-MM-DD`
+   heading. Contributors add their entries under **Unreleased** in each pull request.
+3. Merge to `main`. The **Release** workflow (`.github/workflows/release.yml`) then tags `vX.Y.Z` and
+   publishes a GitHub Release with that changelog section, so everyone watching releases is notified.
+   Installed copies pick up the new version through `bin/eval-guide-update-check`.
