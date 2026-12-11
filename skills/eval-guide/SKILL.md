@@ -758,6 +758,8 @@ When the customer starts changing the agent, coach the **development loop** from
 
 Before the first climb, check the eval set is strong enough to climb on: it covers the key tasks and risks, the grader agrees with people (Step 6), scores are stable across runs, and a holdout exists. If not, fix the set first.
 
+Then keep making the evals stronger, cycle after cycle (`improvement-loop.md` §5): track escapes (production failures no case caught), coverage, grader agreement, stability and saturated sets; make one eval change on the weakest measure; and keep a new case only if it fails on the known-bad behavior and passes on a known-good answer. When a set has passed for several cycles, add harder cases rather than celebrate.
+
 ### The 20% rule — the most counterintuitive insight in this skill
 
 **At least 20% of failures in a new eval are eval setup bugs, not agent bugs.** The test case might be wrong, the expected response might be outdated, the testing method might be inappropriate, or the LLM judge might have misread the response. **Don't blame the agent until you've checked the test.**

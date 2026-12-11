@@ -360,6 +360,8 @@ If 100% pass: "A 100% pass rate is a red flag — your eval is likely too easy."
 
 Never report a single blended score: judge each eval set against its own bar, and report pass^k when sets ran several times.
 
+Keep making the evals stronger each cycle: track escapes (production failures no case caught), coverage, grader agreement, stability and saturated sets; make one eval change on the weakest measure; keep a new case only if it fails on the known-bad behavior and passes on a known-good answer.
+
 ---
 
 ## Language Support

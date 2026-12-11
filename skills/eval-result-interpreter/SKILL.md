@@ -354,7 +354,8 @@ Close with a short forward-looking optimization-loop plan that bridges this eval
 3. **Decide fix location:** agent config (prompt/retrieval/tools/orchestration), rubric/eval setup, or new eval cases.
 4. **Ship:** make one change at a time — the smallest safe change on one surface, with an owner and version note.
 5. **Re-evaluate:** run the affected cases plus the Step 8 regression suite; keep the change only if the target set improves beyond noise, the holdout does not drop, and nothing else regresses, otherwise undo it. Update the failure-pattern log and regression suite with any new cases.
-6. **Cadence:** repeat on a schedule (weekly works) and keep one row per cycle. See `skills/eval-guide/improvement-loop.md`.
+6. **Strengthen the evals:** count escapes (failure themes no case caught), flag saturated sets (at or near 100% for several cycles) and flaky cases, and recommend one eval change on the weakest measure. A new case is kept only if it fails on the known-bad behavior and passes on a known-good answer.
+7. **Cadence:** repeat on a schedule (weekly works) and keep one row per cycle, with eval health next to agent scores. See `skills/eval-guide/improvement-loop.md`.
 
 ---
 

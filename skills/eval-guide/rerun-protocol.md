@@ -56,6 +56,7 @@ For every re-run, capture in your archive:
 - **Eval set version** — which CSV files were used, with their date stamps.
 - **Pass rate and gate status per eval set** — including capability vs Trust & Safety, target, actual, gate type, and intended use. Never a single blended rate.
 - **pass^k per eval set** when the set ran k times — the share of cases that passed every run.
+- **Eval health** when you have production data — escapes (failures no case caught), flaky cases, and sets that have sat at 100% for several runs. These say where to strengthen the evals next (`improvement-loop.md` §5).
 - **Pass/fail status per case** — exported from Copilot Studio's Evaluation tab as CSV.
 
 A spreadsheet, a markdown file in the repo, or `eval-results-<YYYY-MM-DD>.csv` per run is enough at L200. The discipline is logging, not tooling.

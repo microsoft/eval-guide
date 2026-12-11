@@ -84,6 +84,8 @@ Once in pilot/production, the closed cycle: **collect signals** (thumbs-down, es
 
 Every recurring problem becomes a test: group signals into **failure themes**, map each theme to the eval set it belongs in (no set fits → coverage gap), and write 1–3 new cases per theme **in new words** — never copying user text, names, e-mails or figures from conversations. Report coverage before and after, weighted by real usage and by risk. Run the cycle on a cadence (weekly works) and keep one row per cycle. See `improvement-loop.md` for the signal catalog, privacy rules, and cadence.
 
+The eval set gets stronger every cycle too: track an **eval health scorecard** (escape rate, meaning production failures no case caught; coverage; grader agreement; stability; discrimination; headroom; freshness), make one eval change on the weakest measure, and keep it only if the new or rewritten case fails on the known-bad behavior, passes on a known-good answer, and doesn't lower grader agreement or add noise. Saturated sets get harder cases. See `improvement-loop.md` §5.
+
 Output: a continuous production-feedback-to-improvement pipeline; an expanding regression suite; a record of each optimization cycle (themes found, cases added, changes kept or undone).
 
 ### Step 10 — Identify and Save Reusable Assets
@@ -131,6 +133,8 @@ Pillar → step rollup: **P1**=Step 1 (+4) · **P2**=Steps 2,3,4,5 · **P3**=Ste
 - **Holdout** (`split: holdout`) — about 30% of each set's cases (at least one) that run like any other case but are never shown to whoever drafts a fix. A drop on the holdout means the fix fit the visible tests. All other cases are `split: dev`.
 - **pass^k** — the share of cases that passed in every one of k runs. Reported next to the pass rate to expose flaky cases.
 - **Keep rule** — a change is kept only when the target set improves beyond noise, the holdout does not drop, always-passing trust & safety cases still pass, and other sets hold their bar. Otherwise it is undone. Defined in `improvement-loop.md`.
+- **Escape** — a production failure theme that no case in the suite failed on. The **escape rate** (escaped themes ÷ all themes in a cycle) is the main measure of whether the evals are keeping up with real use.
+- **Eval health scorecard** — per-set measures of how strong the eval set is: escape rate, coverage, grader agreement, stability, discrimination, headroom, freshness. Tracked one row per cycle; never blended.
 - **Failure theme** — a group of production signals with one cause (for example "quotes dollar amounts"), counted and mapped to one eval set; the unit from which new cases are written.
 - **Grader validation record** — Step 6 evidence that the scorer is trustworthy: grader type, human-label agreement for LLM judges, validation date, and revalidation trigger.
 - **Manifest** — the methodology metadata that the 2-column Copilot Studio CSV cannot carry (set_type, category, method, gate type, target, regression class, human-review flag, source/ground-truth provenance, per-case `split`). Carried in the companion `.docx` report and the dashboard `stage-N-data.json`. Interpreters prefer the manifest over inferring from filenames or question text.

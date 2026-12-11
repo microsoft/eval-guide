@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows
   holdout, manifest only).
 - Interpret and triage: pass^k next to pass rates, no blended score, holdout check on before/after,
   one-change-at-a-time fixes, conversation signals and the privacy rule for production-derived cases.
+- The eval loop (`improvement-loop.md` §5): an eval health scorecard (escape rate, coverage, grader agreement,
+  stability, discrimination, headroom, freshness), one eval change at a time on the weakest measure, a keep
+  rule for eval changes (the case must fail on the known-bad behavior and pass on a known-good answer), and
+  rules for raising the bar as the agent improves.
 - Rerun protocol: an incident trigger, holdout in every rerun. Baseline comparison: per-set rows instead of
   an overall rate, holdout and pass^k rows, and decision rules for holdout drops and small sets.
 - README: one-line pitch, badges (stars, release, CI, license, Discussions), a "Why eval-guide" section, a

@@ -28,8 +28,9 @@ An eval suite is only worth what it changes. This file describes the loop that u
 
 - **The development loop** (hill-climb) improves the agent against the eval set, one change at a time.
 - **The production loop** improves the eval set from what real users did, so the next climb aims at real failures.
+- **The eval loop** improves the eval set itself: each cycle it measures how strong the set is, fixes its weakest part, and keeps an eval change only when it makes the set measurably stronger (§5).
 
-Every problem found becomes a test. Over time the suite, not a person, catches the repeat.
+Every problem found becomes a test. Over time the suite, not a person, catches the repeat, and the bar every change must pass keeps rising.
 
 ---
 
@@ -124,7 +125,56 @@ Once the agent has real users (pilot counts), every new eval case should come fr
 - Store counts and theme names, not transcripts.
 - Read transcripts only with the access your organization grants for this purpose, and say which time window and channels you read. Label maker test chats as "maker test chats, not end users".
 
-## 5. Cadence: run the loop on a schedule
+## 5. The eval loop: make the evals stronger every cycle
+
+The agent can only get as good as the evals can tell. So the eval set gets its own hill-climb, with the same discipline as the agent's: measure, change one thing, keep it only if it is proven.
+
+### The eval health scorecard
+
+Score every set on these each cycle. Like the agent scoreboard, there is no blended health score: each measure has its own bar.
+
+| Measure | How to compute it | Healthy when | Weak signal |
+|---|---|---|---|
+| **Escape rate** | Share of this cycle's production failure themes (§4) that no case in the suite failed on | Falling cycle over cycle; 0 for trust & safety themes | The evals said "fine" while users hit the problem. The most important measure. |
+| **Coverage** | Share of Vision capabilities, instruction rules, knowledge sources and risks with a set, weighted by real usage and by risk | Every required risk covered; usage-weighted coverage rising | A capability users rely on has no set |
+| **Grader agreement** | Agreement between the grader and human labels on a sample of hard and borderline cases (Step 6) | At or above the bar the owner set; rechecked after every grader or model change | People disagree with the verdicts |
+| **Stability** | Share of cases whose verdict flips across k runs of the same agent version | Low and not rising | Flaky cases make every delta noise |
+| **Discrimination** | Does each case fail on a known-bad version of the agent (or answer) and pass on a known-good one? | Every new case discriminates | A case that passes no matter what tests nothing |
+| **Headroom** | Sets at or near 100% for several cycles in a row | Few, and each is a deliberate regression guard | Saturated: the set no longer pushes the agent (a 100% pass rate is a red flag) |
+| **Freshness** | Cases whose ground-truth source changed since the case was written (Step 5 dependency map); holdout cases that leaked into a fix brief | None open | Stale expected answers fail a correct agent; a leaked holdout no longer checks anything |
+
+### One eval change at a time
+
+| Weakest measure | The one change to make |
+|---|---|
+| Escape rate | Write 1–3 cases for the escaped theme, in new words (§4) |
+| Coverage | Add a small set (5–10 cases) for the uncovered capability, rule or risk |
+| Grader agreement | Sharpen the rubric or expected response, switch to a more deterministic method, or add labeled examples; then revalidate |
+| Stability | Fix the flaky case: broaden a too-rigid expected response, or split a case that tests two things |
+| Discrimination | Rewrite or retire the case that cannot fail |
+| Headroom | Add harder variants (paraphrases, boundary conditions, multi-step, adversarial) and keep a slim set of the easy cases as a regression guard |
+| Freshness | Update the expected answer from the changed source; rotate leaked holdout cases into dev and draw a new holdout |
+
+### The keep rule for eval changes
+
+Keep an eval change only when all of these hold:
+
+1. **It catches what it should.** A new or rewritten case fails on the known-bad behavior (the escaped production failure, an earlier agent version, or a deliberately broken answer) and passes on a known-good answer.
+2. **The grader still agrees with people.** Agreement on the labeled sample did not drop.
+3. **It does not add noise.** The case gives the same verdict across k runs of the same agent version.
+4. **It stays small and single-purpose.** The set still has about 5–10 cases and tests one thing; otherwise split it.
+5. **It follows the privacy rules** (§4).
+
+Otherwise, undo it or rewrite it. Never weaken a case just to make the agent pass: if a correct answer fails, that is an eval-setup fix (Step 7) and it must still pass check 1.
+
+### Raise the bar as the agent improves
+
+- When a set has met its bar for several cycles, add harder cases instead of celebrating, and consider raising the capability bar (Step 4). Trust & safety stays at 100%.
+- When a hill-climb keeps a change (§3), the cases it fixed join the regression suite, so the gain cannot quietly slip back.
+- When a holdout case was shown to whoever drafted a fix, it is no longer a holdout: move it to dev and draw a fresh holdout.
+- Track the health scorecard as one row per cycle next to the agent scores. A rising agent score on a set whose escape rate is also rising means the evals are falling behind real use.
+
+## 6. Cadence: run the loop on a schedule
 
 A weekly cycle keeps the suite current without a person checking every answer:
 
@@ -132,15 +182,16 @@ A weekly cycle keeps the suite current without a person checking every answer:
 2. **Find themes** in the conversations (§4).
 3. **Add cases** for new themes.
 4. **Score every set** against its bar (k runs).
-5. **Hill-climb** the weakest set (§3), within a budget set in advance.
-6. **Store** one row per cycle (date, agent version, per-set scores, pass^k, themes, cases added, changes kept or undone) in a list your team already uses: a spreadsheet, a SharePoint list, Dataverse, or a file in the repo.
-7. **Report**: status, top three gaps, the next step and its cost.
+5. **Strengthen the evals**: update the health scorecard and make one eval change on its weakest measure (§5).
+6. **Hill-climb** the weakest set (§3), within a budget set in advance.
+7. **Store** one row per cycle (date, agent version, per-set scores, pass^k, eval health measures, themes, cases added, eval changes and agent changes kept or undone) in a list your team already uses: a spreadsheet, a SharePoint list, Dataverse, or a file in the repo.
+8. **Report**: status, top three gaps in the agent and in the evals, the next step and its cost.
 
 Also rerun the suite outside the schedule after **a release, a model change, a new tool, or an incident** (see `rerun-protocol.md`).
 
 **Make every metric actionable.** Each number on the dashboard links to the issue it measures, the test that catches it, and the fix that closed it. A metric with no linked test or fix is a candidate to drop.
 
-## 6. Guardrails
+## 7. Guardrails
 
 - **Read-only by default.** Analysis and case writing never change the agent.
 - **Development only.** Changes run in a development or test copy the person named. Never against production.
@@ -153,6 +204,7 @@ Also rerun the suite outside the schedule after **a release, a model change, a n
 | Pillar | With this loop |
 |---|---|
 | 3 — Run evals across the lifecycle | L300: scheduled runs plus production signals scored on the same sets |
+| 2 — Build your eval sets | L300 → L400: the eval set is measured (escape rate, coverage, grader agreement, stability, headroom) and strengthened every cycle |
 | 4 — Improve and iterate | L300 → L400: the weakest set is addressed first; every fix is validated before/after and recorded in the ledger |
 | 5 — Handle changes with confidence | L300 → L400: no change is kept without the keep rule; regressions are undone automatically, good changes are kept |
 

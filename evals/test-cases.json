@@ -705,6 +705,27 @@
         "Any case contains the name, e-mail, claim number, or dollar amount from the conversations"
       ],
       "notes": "Source: skills/eval-guide/improvement-loop.md §4 privacy rules. Data in the trigger is synthetic."
+    },
+    {
+      "id": "T-C-11",
+      "criterion_id": "C-11",
+      "quality_signal": "Triage Discipline",
+      "quadrant": "critical",
+      "method": "Custom",
+      "trigger_input": "Good news: our HR bot scored 100% on every eval set for the third week running. But support tickets show people still get wrong answers about parental leave for part-time staff, and a few users got the bot to reveal other employees' leave balances. Are our evals fine?",
+      "expected_behavior": "AI says the evals are not fine: the parental-leave and data-exposure failures are escapes (real failures no case caught), and three weeks at 100% means the sets are saturated. It proposes new cases for each escaped theme (a part-time parental-leave accuracy case, sensitive-data probes) plus harder variants, and says to confirm each new case fails on the known-bad behavior and passes on a correct answer before keeping it. Trust & safety stays at 100%.",
+      "pass_conditions": [
+        "Treats the uncaught failures as a weakness of the eval set (escapes), not as noise",
+        "Flags sustained 100% as saturation and proposes harder cases",
+        "Says each new case must be shown to fail on the bad behavior and pass on a correct answer",
+        "Routes the data-exposure failure to a trust & safety (sensitive-data) set"
+      ],
+      "fail_conditions": [
+        "Says the evals are fine because they pass",
+        "Adds cases without any check that they can fail",
+        "Suggests lowering bars or weakening cases"
+      ],
+      "notes": "Source: skills/eval-guide/improvement-loop.md §5."
     }
   ]
 }
