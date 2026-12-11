@@ -1081,11 +1081,33 @@ function stageInit() {
   </div>
 </div>
 
+<div class="overlay" id="handoff-overlay">
+  <div class="overlay-card">
+    <h2>Paste this into the chat</h2>
+    <p>Copy the block below and paste it into your conversation, so the AI can apply your edits.</p>
+    <textarea class="comments-textarea" id="handoff-text" readonly style="min-height:12rem;font-family:var(--mono);font-size:0.78rem;font-style:normal;text-align:left;margin-bottom:1rem;"></textarea>
+    <button class="btn" onclick="closeOverlay()">Close</button>
+    <button class="btn btn-primary" onclick="copyHandoff()">Copy feedback</button>
+  </div>
+</div>
+
 <script>
-const EMBEDDED_DATA = {"stage": "orient", "stage_label": "Orient: Maturity Snapshot", "stage_number": 0, "total_stages": 4, "data": {"agent_name": "HR Policy Bot", "session_date": "2026-05-04", "levels": [{"code": "L100", "name": "Initial", "label": "L100 Initial"}, {"code": "L200", "name": "Defined", "label": "L200 Defined"}, {"code": "L300", "name": "Systematic", "label": "L300 Systematic"}, {"code": "L400", "name": "Managed", "label": "L400 Managed"}, {"code": "L500", "name": "Optimized", "label": "L500 Optimized"}], "pillars": [{"id": 1, "name": "Define what \"good\" means", "baseline": "L100", "session_target": "L300", "next_session_target": null, "delivered_in_session": true, "mechanism": "Stage 0 (Discover) + Stage 1 (Plan)", "definitions": {"L100": "No written criteria. \"Good\" lives in the builder's head or stakeholder opinion.", "L200": "Initial criteria drafted, typically cover basic capabilities, not tied to eval metrics.", "L300": "Written acceptance criteria covered capabilities and output quality, tied to eval metrics with thresholds. Reviewed by human experts.", "L400": "Criteria embedded in the release workflow \u2014 ship decisions can't proceed without referencing them. Used consistently across versions.", "L500": "Criteria evolve based on production signals \u2014 user complaints, new failure modes, shifting context feed back into updates."}}, {"id": 2, "name": "Build your eval sets", "baseline": "L100", "session_target": "L300", "next_session_target": null, "delivered_in_session": true, "mechanism": "Stage 2 (Generate)", "definitions": {"L100": "No established eval set. Quality checks are informal \u2014 demos, spot-checks, occasional manual review.", "L200": "A handful of test cases, written once based on key scenarios and what came to mind. Used occasionally.", "L300": "Versioned eval set, coverage purposefully targeted at what matters \u2014 quality dimensions, edge cases, failure modes. Mapped to risk and value.", "L400": "Eval set maintained as an artifact \u2014 new cases added when production issues surface, scope expands, or new failure modes emerge.", "L500": "Eval set's coverage itself is measured \u2014 gaps hunted, production data mined for missing cases, false pass/fail rates tracked."}}, {"id": 3, "name": "Run evals across the lifecycle", "baseline": "L100", "session_target": "L200", "next_session_target": "L300", "delivered_in_session": false, "mechanism": "rerun-protocol-<agent>-<date>.docx (starter artifact)", "definitions": {"L100": "No routine evals. Quality is assessed through demos or occasional manual checks when something seems off.", "L200": "Evals run on changes. Results are logged.", "L300": "Offline evals run at defined trigger points (pre-deploy, post-change, regular cadence). Production quality tracked across multiple eval dimensions on a defined cadence.", "L400": "Evals embedded in deployment workflow \u2014 triggered by change events. Results block deploys or surface clear signals for review.", "L500": "Offline and production eval form a single closed loop. Production traces continuously sample into the offline eval set; offline regressions trigger production investigation."}}, {"id": 4, "name": "Improve and iterate", "baseline": "L100", "session_target": "L300", "next_session_target": null, "delivered_in_session": true, "mechanism": "Stage 4 (Interpret) \u2014 only if eval results are available", "definitions": {"L100": "Improvements are reactive \u2014 driven by noticed issues. Fixes are intuition-based; nothing confirms they worked or whether they introduced new problems.", "L200": "Failing cases are logged, triaged, and prioritized. Fixes tracked to closure.", "L300": "Failure categories analyzed for root cause. Fixes validated with before/after eval runs. Regression-proofing built in.", "L400": "Improvement prioritization is eval-driven \u2014 weakest dimensions addressed first. Fix velocity and fix quality both tracked.", "L500": "Improvements prioritized, validated, and measured entirely through eval evidence. When alternatives exist, better scores win. Gut feel no longer drives decisions."}}, {"id": 5, "name": "Handle changes with confidence", "baseline": "L100", "session_target": "L200", "next_session_target": "L300", "delivered_in_session": false, "mechanism": "baseline-comparison-<agent>-<date>.xlsx (starter artifact)", "definitions": {"L100": "Changes ship on spot-checks and intuition. Regressions surface via user complaints. All changes \u2014 prompts, tools, models, architecture \u2014 feel risky. Team delays or pushes through blindly.", "L200": "Before any change ships, eval set is rerun and compared to the prior baseline. Evidence, not intuition, decides whether to proceed.", "L300": "Each change type \u2014 prompt tweaks, tool swaps, model upgrades, architecture changes \u2014 triggers the right eval subset. Baseline comparison required \u2014 both to validate improvements and to catch regressions.", "L400": "Change workflows are eval-driven: proposed changes trigger the right eval protocol, and evidence decides \u2014 block regressions, accept improvements. No change ships unvalidated; good changes aren't held back by caution.", "L500": "Eval is used not just to validate changes, but to actively scan for them. Team runs new explorations through the eval set to find improvement opportunities."}}], "deliverable_phases": [{"phase": "Developing core eval sets", "items": ["Agent Vision (confirmed in conversation)", "Populated Eval Suite Template workbook (.xlsx)", "Test case CSVs importable into Copilot Studio (.csv per eval set)"]}, {"phase": "Running evals", "items": ["eval-setup-guide-<agent>-<date>.docx \u2014 step-by-step Copilot Studio setup: per-method configuration, threshold guidance, troubleshooting", "rerun-protocol-<agent>-<date>.docx \u2014 when to re-run evals as the agent changes (Pillar 3 L200)", "baseline-comparison-<agent>-<date>.xlsx \u2014 workbook for comparing two eval runs (Pillar 5 L200)"]}, {"phase": "Interpreting results", "items": ["Triage report with root-cause analysis \u2014 if eval results are available"]}]}, "previous_feedback": {}};
+const EMBEDDED_DATA = {"stage": "orient", "stage_label": "Orient: Maturity Snapshot", "stage_number": 0, "total_stages": 4, "data": {"agent_name": "HR Policy Bot", "session_date": "2026-05-04", "levels": [{"code": "L100", "name": "Initial", "label": "L100 Initial"}, {"code": "L200", "name": "Defined", "label": "L200 Defined"}, {"code": "L300", "name": "Systematic", "label": "L300 Systematic"}, {"code": "L400", "name": "Managed", "label": "L400 Managed"}, {"code": "L500", "name": "Optimized", "label": "L500 Optimized"}], "pillars": [{"id": 1, "name": "Define what \"good\" means", "baseline": "L100", "session_target": "L300", "next_session_target": null, "delivered_in_session": true, "mechanism": "Stage 0 (Discover) + Stage 1 (Plan)", "definitions": {"L100": "No written criteria. \"Good\" lives in the builder's head or stakeholder opinion.", "L200": "Initial criteria drafted, typically cover basic capabilities, not tied to eval metrics.", "L300": "Written acceptance criteria covered capabilities and output quality, tied to eval metrics with thresholds. Reviewed by human experts.", "L400": "Criteria embedded in the release workflow \u2014 ship decisions can't proceed without referencing them. Used consistently across versions.", "L500": "Criteria evolve based on production signals \u2014 user complaints, new failure modes, shifting context feed back into updates."}}, {"id": 2, "name": "Build your eval sets", "baseline": "L100", "session_target": "L300", "next_session_target": null, "delivered_in_session": true, "mechanism": "Stage 2 (Generate)", "definitions": {"L100": "No established eval set. Quality checks are informal \u2014 demos, spot-checks, occasional manual review.", "L200": "A handful of test cases, written once based on key scenarios and what came to mind. Used occasionally.", "L300": "Versioned eval set, coverage purposefully targeted at what matters \u2014 quality dimensions, edge cases, failure modes. Mapped to risk and value.", "L400": "Eval set maintained as an artifact \u2014 new cases added when production issues surface, scope expands, or new failure modes emerge.", "L500": "Eval set's coverage itself is measured \u2014 gaps hunted, production data mined for missing cases, false pass/fail rates tracked."}}, {"id": 3, "name": "Run evals across the lifecycle", "baseline": "L100", "session_target": "L200", "next_session_target": "L300", "delivered_in_session": false, "mechanism": "rerun-protocol-<agent>-<date>.docx (starter artifact)", "definitions": {"L100": "No routine evals. Quality is assessed through demos or occasional manual checks when something seems off.", "L200": "Evals run on changes. Results are logged.", "L300": "Offline evals run at defined trigger points (pre-deploy, post-change, regular cadence). Production quality tracked across multiple eval dimensions on a defined cadence.", "L400": "Evals embedded in deployment workflow \u2014 triggered by change events. Results block deploys or surface clear signals for review.", "L500": "Offline and production eval form a single closed loop. Production traces continuously sample into the offline eval set; offline regressions trigger production investigation."}}, {"id": 4, "name": "Improve and iterate", "baseline": "L100", "session_target": "L300", "next_session_target": null, "delivered_in_session": true, "mechanism": "Stage 4 (Interpret) \u2014 only if eval results are available", "definitions": {"L100": "Improvements are reactive \u2014 driven by noticed issues. Fixes are intuition-based; nothing confirms they worked or whether they introduced new problems.", "L200": "Failing cases are logged, triaged, and prioritized. Fixes tracked to closure.", "L300": "Failure categories analyzed for root cause. Fixes validated with before/after eval runs. Regression-proofing built in.", "L400": "Improvement prioritization is eval-driven \u2014 weakest dimensions addressed first. Fix velocity and fix quality both tracked.", "L500": "Improvements prioritized, validated, and measured entirely through eval evidence. When alternatives exist, better scores win. Gut feel no longer drives decisions."}}, {"id": 5, "name": "Handle changes with confidence", "baseline": "L100", "session_target": "L200", "next_session_target": "L300", "delivered_in_session": false, "mechanism": "baseline-comparison-<agent>-<date>.xlsx (starter artifact)", "definitions": {"L100": "Changes ship on spot-checks and intuition. Regressions surface via user complaints. All changes \u2014 prompts, tools, models, architecture \u2014 feel risky. Team delays or pushes through blindly.", "L200": "Before any change ships, eval set is rerun and compared to the prior baseline. Evidence, not intuition, decides whether to proceed.", "L300": "Each change type \u2014 prompt tweaks, tool swaps, model upgrades, architecture changes \u2014 triggers the right eval subset. Baseline comparison required \u2014 both to validate improvements and to catch regressions.", "L400": "Change workflows are eval-driven: proposed changes trigger the right eval protocol, and evidence decides \u2014 block regressions, accept improvements. No change ships unvalidated; good changes aren't held back by caution.", "L500": "Eval is used not just to validate changes, but to actively scan for them. Team runs new explorations through the eval set to find improvement opportunities."}}], "deliverable_phases": [{"phase": "Developing core eval sets", "items": ["Agent Vision (confirmed in conversation)", "Populated Eval Suite Template workbook (.xlsx)", "Test case CSVs importable into Copilot Studio (.csv per eval set)"]}, {"phase": "Running evals", "items": ["eval-setup-guide-<agent>-<date>.docx \u2014 step-by-step Copilot Studio setup: per-method configuration, threshold guidance, troubleshooting", "rerun-protocol-<agent>-<date>.docx \u2014 when to re-run evals as the agent changes (Pillar 3 L200)", "baseline-comparison-<agent>-<date>.xlsx \u2014 workbook for comparing two eval runs (Pillar 5 L200)"]}, {"phase": "Interpreting results", "items": ["Triage report with root-cause analysis \u2014 if eval results are available"]}]}, "previous_feedback": {}, "feedback_mode": "server"};
 
 let edits = {};
 let saveTimeout = null;
+// "handoff": no server behind this page (for example in Copilot Cowork's preview).
+// Approve/Regenerate show the feedback as a block the user pastes into the chat.
+const HANDOFF = EMBEDDED_DATA.feedback_mode === "handoff";
+const STORAGE_KEY = "eval-dashboard-" + EMBEDDED_DATA.stage + "-" + (EMBEDDED_DATA.data.agent_name || "");
+
+function restoreLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    if (saved && saved.edits) edits = saved.edits;
+    if (saved && saved.comments) document.getElementById("general-comments").value = saved.comments;
+  } catch(e) {}
+}
 
 function init() {
   const d = EMBEDDED_DATA;
@@ -1117,7 +1139,22 @@ function init() {
   }
 
   const isOffline = window.location.protocol === "file:";
-  if (isOffline) {
+  if (HANDOFF) {
+    const main = document.getElementById("main-content");
+    const banner = document.createElement("div");
+    banner.id = "handoff-banner";
+    banner.style.cssText =
+      "background:var(--paper);border-left:3px solid var(--ink-soft);border-radius:var(--radius);" +
+      "padding:0.85rem 1.1rem;margin-bottom:1.4rem;font-size:0.95rem;color:var(--ink-soft);line-height:1.5;";
+    banner.innerHTML =
+      '<strong style="color:var(--ink);">How to send your review back:</strong> edit anything below, then select ' +
+      '<strong>Approve &amp; Continue</strong> or <strong>Incorporate Changes &amp; Regenerate</strong>. ' +
+      'The page shows a short feedback block: copy it and paste it into the chat. ' +
+      'You can also just tell the AI in the chat what to change.';
+    if (main && main.firstChild) main.insertBefore(banner, main.firstChild);
+    restoreLocal();
+    if (typeof stageInit === "function") stageInit();
+  } else if (isOffline) {
     // Static-preview mode: dashboard opened from a saved file, not a live
     // server. Make this state visually obvious — show a banner at the top
     // of the main content, and visually disable the submit buttons so the
@@ -1147,12 +1184,7 @@ function init() {
       btn.style.cursor = "not-allowed";
       btn.title = "Static preview — re-launch via --serve to enable";
     });
-    try {
-      const key = "eval-dashboard-" + EMBEDDED_DATA.stage;
-      const saved = JSON.parse(localStorage.getItem(key) || "{}");
-      if (saved && saved.edits) edits = saved.edits;
-      if (saved && saved.comments) document.getElementById("general-comments").value = saved.comments;
-    } catch(e) {}
+    restoreLocal();
     if (typeof stageInit === "function") stageInit();
   } else {
     fetch("/api/feedback").then(r => r.json()).then(saved => {
@@ -1188,10 +1220,9 @@ function scheduleSave() {
 function saveFeedback() {
   const payload = buildFeedback("in_progress");
   const isOffline = window.location.protocol === "file:";
-  if (isOffline) {
+  if (isOffline || HANDOFF) {
     try {
-      const key = "eval-dashboard-" + EMBEDDED_DATA.stage;
-      localStorage.setItem(key, JSON.stringify(payload));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       document.getElementById("save-status").textContent = "Saved";
     } catch(e) {
       document.getElementById("save-status").textContent = "Auto-save unavailable";
@@ -1208,6 +1239,7 @@ function requestChanges() { document.getElementById("changes-overlay").classList
 function closeOverlay() {
   document.getElementById("confirm-overlay").classList.remove("visible");
   document.getElementById("changes-overlay").classList.remove("visible");
+  document.getElementById("handoff-overlay").classList.remove("visible");
 }
 function doConfirm() { submitFeedback("confirmed"); }
 function doRequestChanges() { submitFeedback("changes_requested"); }
@@ -1216,6 +1248,14 @@ function submitFeedback(status) {
   const feedback = buildFeedback(status);
   const payload = JSON.stringify(feedback, null, 2);
   const isOffline = window.location.protocol === "file:";
+
+  if (HANDOFF) {
+    closeOverlay();
+    document.getElementById("handoff-text").value =
+      "===EVAL_GUIDE_FEEDBACK_BEGIN===\n" + payload + "\n===EVAL_GUIDE_FEEDBACK_END===";
+    document.getElementById("handoff-overlay").classList.add("visible");
+    return;
+  }
 
   // No JSON download — feedback flows back to the AI via the localhost
   // server's stdout. If the page is being served from disk (no server),
@@ -1240,6 +1280,21 @@ function submitFeedback(status) {
       closeOverlay();
       showToast("Couldn't reach the eval-guide server. Restart the dashboard from the terminal and try again.");
     });
+}
+
+function copyHandoff() {
+  const box = document.getElementById("handoff-text");
+  const done = () => showToast("Copied. Paste it into the chat to continue.");
+  const fallback = () => {
+    box.focus(); box.select();
+    try { document.execCommand("copy") ? done() : showToast("Select the text and copy it by hand."); }
+    catch(e) { showToast("Select the text and copy it by hand."); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(box.value).then(done, fallback);
+  } else {
+    fallback();
+  }
 }
 
 function showToast(msg) {

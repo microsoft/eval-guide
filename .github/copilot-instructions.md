@@ -6,6 +6,7 @@ This repository is an AI agent evaluation toolkit for Copilot Studio. It provide
 
 - **Prompt files** are in `.github/prompts/` — attach the relevant one when helping with eval tasks
 - **Full methodology** is the 10-step playbook in `skills/eval-guide/playbook.md` (canonical spine); `AGENTS.md` at the repo root is the cross-tool summary
+- **Copilot Cowork**: `python scripts/build-cowork.py` packages the same skills for Microsoft Copilot Cowork; see `cowork/README.md`
 - **Eval runner script** is at `skills/eval-guide/scripts/eval-runner.js` (run `npm install` in that folder first; it reads testing methods from `*-with-methods.csv` files next to the import CSVs)
 
 ## Skill Routing

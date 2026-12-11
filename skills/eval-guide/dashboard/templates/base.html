@@ -734,11 +734,33 @@ input[type="number"].threshold-input:focus { border-color: var(--accent); outlin
   </div>
 </div>
 
+<div class="overlay" id="handoff-overlay">
+  <div class="overlay-card">
+    <h2>Paste this into the chat</h2>
+    <p>Copy the block below and paste it into your conversation, so the AI can apply your edits.</p>
+    <textarea class="comments-textarea" id="handoff-text" readonly style="min-height:12rem;font-family:var(--mono);font-size:0.78rem;font-style:normal;text-align:left;margin-bottom:1rem;"></textarea>
+    <button class="btn" onclick="closeOverlay()">Close</button>
+    <button class="btn btn-primary" onclick="copyHandoff()">Copy feedback</button>
+  </div>
+</div>
+
 <script>
 /*__EMBEDDED_DATA__*/
 
 let edits = {};
 let saveTimeout = null;
+// "handoff": no server behind this page (for example in Copilot Cowork's preview).
+// Approve/Regenerate show the feedback as a block the user pastes into the chat.
+const HANDOFF = EMBEDDED_DATA.feedback_mode === "handoff";
+const STORAGE_KEY = "eval-dashboard-" + EMBEDDED_DATA.stage + "-" + (EMBEDDED_DATA.data.agent_name || "");
+
+function restoreLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    if (saved && saved.edits) edits = saved.edits;
+    if (saved && saved.comments) document.getElementById("general-comments").value = saved.comments;
+  } catch(e) {}
+}
 
 function init() {
   const d = EMBEDDED_DATA;
@@ -770,7 +792,22 @@ function init() {
   }
 
   const isOffline = window.location.protocol === "file:";
-  if (isOffline) {
+  if (HANDOFF) {
+    const main = document.getElementById("main-content");
+    const banner = document.createElement("div");
+    banner.id = "handoff-banner";
+    banner.style.cssText =
+      "background:var(--paper);border-left:3px solid var(--ink-soft);border-radius:var(--radius);" +
+      "padding:0.85rem 1.1rem;margin-bottom:1.4rem;font-size:0.95rem;color:var(--ink-soft);line-height:1.5;";
+    banner.innerHTML =
+      '<strong style="color:var(--ink);">How to send your review back:</strong> edit anything below, then select ' +
+      '<strong>Approve &amp; Continue</strong> or <strong>Incorporate Changes &amp; Regenerate</strong>. ' +
+      'The page shows a short feedback block: copy it and paste it into the chat. ' +
+      'You can also just tell the AI in the chat what to change.';
+    if (main && main.firstChild) main.insertBefore(banner, main.firstChild);
+    restoreLocal();
+    if (typeof stageInit === "function") stageInit();
+  } else if (isOffline) {
     // Static-preview mode: dashboard opened from a saved file, not a live
     // server. Make this state visually obvious — show a banner at the top
     // of the main content, and visually disable the submit buttons so the
@@ -800,12 +837,7 @@ function init() {
       btn.style.cursor = "not-allowed";
       btn.title = "Static preview — re-launch via --serve to enable";
     });
-    try {
-      const key = "eval-dashboard-" + EMBEDDED_DATA.stage;
-      const saved = JSON.parse(localStorage.getItem(key) || "{}");
-      if (saved && saved.edits) edits = saved.edits;
-      if (saved && saved.comments) document.getElementById("general-comments").value = saved.comments;
-    } catch(e) {}
+    restoreLocal();
     if (typeof stageInit === "function") stageInit();
   } else {
     fetch("/api/feedback").then(r => r.json()).then(saved => {
@@ -841,10 +873,9 @@ function scheduleSave() {
 function saveFeedback() {
   const payload = buildFeedback("in_progress");
   const isOffline = window.location.protocol === "file:";
-  if (isOffline) {
+  if (isOffline || HANDOFF) {
     try {
-      const key = "eval-dashboard-" + EMBEDDED_DATA.stage;
-      localStorage.setItem(key, JSON.stringify(payload));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       document.getElementById("save-status").textContent = "Saved";
     } catch(e) {
       document.getElementById("save-status").textContent = "Auto-save unavailable";
@@ -861,6 +892,7 @@ function requestChanges() { document.getElementById("changes-overlay").classList
 function closeOverlay() {
   document.getElementById("confirm-overlay").classList.remove("visible");
   document.getElementById("changes-overlay").classList.remove("visible");
+  document.getElementById("handoff-overlay").classList.remove("visible");
 }
 function doConfirm() { submitFeedback("confirmed"); }
 function doRequestChanges() { submitFeedback("changes_requested"); }
@@ -869,6 +901,14 @@ function submitFeedback(status) {
   const feedback = buildFeedback(status);
   const payload = JSON.stringify(feedback, null, 2);
   const isOffline = window.location.protocol === "file:";
+
+  if (HANDOFF) {
+    closeOverlay();
+    document.getElementById("handoff-text").value =
+      "===EVAL_GUIDE_FEEDBACK_BEGIN===\n" + payload + "\n===EVAL_GUIDE_FEEDBACK_END===";
+    document.getElementById("handoff-overlay").classList.add("visible");
+    return;
+  }
 
   // No JSON download — feedback flows back to the AI via the localhost
   // server's stdout. If the page is being served from disk (no server),
@@ -893,6 +933,21 @@ function submitFeedback(status) {
       closeOverlay();
       showToast("Couldn't reach the eval-guide server. Restart the dashboard from the terminal and try again.");
     });
+}
+
+function copyHandoff() {
+  const box = document.getElementById("handoff-text");
+  const done = () => showToast("Copied. Paste it into the chat to continue.");
+  const fallback = () => {
+    box.focus(); box.select();
+    try { document.execCommand("copy") ? done() : showToast("Select the text and copy it by hand."); }
+    catch(e) { showToast("Select the text and copy it by hand."); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(box.value).then(done, fallback);
+  } else {
+    fallback();
+  }
 }
 
 function showToast(msg) {

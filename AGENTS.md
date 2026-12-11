@@ -69,6 +69,8 @@ The operational stages the toolkit walks a customer through — **Discover, Plan
 
 - `skills/eval-guide/scripts/eval-runner.js` — Runs eval test sets against a live Copilot Studio agent via DirectLine API, scores responses with an LLM judge. Setup: `npm install` in `skills/eval-guide/scripts/`. Usage: `node eval-runner.js --token-endpoint "<URL>" --csv-dir <dir>`. Testing methods come from `*-with-methods.csv` files next to the import CSVs (or `--methods <file>`); `--model` sets the judge model.
 - `evals/run-evals.js` — Runs the dogfood eval suite in `evals/test-cases.json` against captured `/eval-guide` transcripts with an LLM judge. See `evals/README.md`.
+- `scripts/build-cowork.py` — Packages the skills for Microsoft Copilot Cowork (`dist/cowork/`: a Microsoft 365 plugin zip and one zip per skill) and checks them against Cowork's limits. `--check` validates only. See `cowork/README.md`.
+- `skills/eval-guide/dashboard/serve.py --handoff` — Writes a review dashboard as a standalone HTML file for hosts that can't run a local server (Copilot Cowork); its buttons show a feedback block for the user to paste into the chat.
 - `scripts/check-sync.js` — Checks that each `.github/prompts/*.prompt.md` has a matching skill, that versions agree, and that shared conventions appear in every surface. Runs in CI.
 
 ## Output Formats

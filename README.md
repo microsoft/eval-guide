@@ -36,6 +36,13 @@ claude plugin install eval-guide@eval-guide
 npx skills add microsoft/eval-guide
 ```
 
+### Microsoft Copilot Cowork
+
+Download `eval-guide-cowork-<version>.zip` from the [latest release](https://github.com/microsoft/eval-guide/releases/latest)
+(or build it with `python scripts/build-cowork.py`), then in Cowork open **Plugins**, select **Add** > **Upload**,
+and choose the file. Single-skill archives, sharing, organization-wide publishing and what works differently
+in Cowork are in [cowork/README.md](cowork/README.md).
+
 ## Skills
 
 | Skill | Command | What it does |
@@ -99,6 +106,8 @@ Stage complete → Review page opens → You review & edit → Confirm → Final
 Stage 0 (Discover) happens in conversation. Final deliverables (`.docx` reports, `.csv` test sets) are only generated **after you confirm**.
 
 The Generate and Interpret dashboards are served by `skills/eval-guide/dashboard/serve.py` (Python standard library only) on a small localhost server at `http://localhost:3118`. Edits save to that server as you go. When you click **Approve & Continue** or **Incorporate Changes & Regenerate**, the feedback goes straight back to the AI, so there is no file to download or move.
+
+Where no local server can run, as in Microsoft Copilot Cowork, `serve.py --handoff` writes the dashboard as a standalone HTML file instead. The buttons then show a short feedback block that you copy into the chat.
 
 ## Architecture-aware eval scoping
 
@@ -213,6 +222,10 @@ eval-guide/
 │       ├── ci.yml                # Sync check, runner tests, eval-suite and dashboard checks
 │       ├── release.yml           # Publishes a GitHub Release when VERSION changes on main
 │       └── self-evals.yml        # Manual: run the dogfood evals with Claude Code + LLM judge
+├── cowork/                       # Microsoft Copilot Cowork packaging
+│   ├── README.md                 # Install, share and publish in Cowork; what works differently
+│   ├── host-notes.md             # Notes the Cowork build adds to every skill
+│   └── manifest-settings.json    # Microsoft 365 app manifest fields
 ├── bin/                          # CLI utilities
 │   ├── eval-guide-update-check   # Version check (local vs GitHub remote)
 │   ├── eval-guide-update-snooze  # Snooze upgrade reminders
@@ -225,7 +238,8 @@ eval-guide/
 │   └── run-evals.js              # Capture transcripts + LLM judge vs ship thresholds
 ├── scripts/                      # Repo maintenance checks (run in CI)
 │   ├── check-sync.js
-│   └── check-dashboards.py
+│   ├── check-dashboards.py
+│   └── build-cowork.py           # Packages the skills for Copilot Cowork and checks its limits
 ├── skills/                       # Claude Code skills (SKILL.md format)
 │   ├── eval-guide/
 │   │   ├── SKILL.md              # Orchestrator
@@ -240,7 +254,7 @@ eval-guide/
 │   │   │   ├── package.json      # Runner dependency (@anthropic-ai/sdk)
 │   │   │   └── test/             # Runner unit tests
 │   │   └── dashboard/            # Interactive review dashboards
-│   │       ├── serve.py          # Dashboard generator + localhost server (stdlib only)
+│   │       ├── serve.py          # Dashboard generator + localhost server, or --handoff (stdlib only)
 │   │       ├── build-orient.py   # Rebuilds the static orient dashboard
 │   │       ├── orient-dashboard.html
 │   │       ├── examples/         # Example stage data
@@ -284,6 +298,7 @@ node scripts/check-sync.js                     # skills ↔ prompts, versions, d
 npm ci --prefix skills/eval-guide/scripts && npm test --prefix skills/eval-guide/scripts   # eval runner tests
 node evals/run-evals.js --dry-run              # dogfood eval suite is well-formed
 python scripts/check-dashboards.py             # example dashboards render
+python scripts/build-cowork.py --check         # Copilot Cowork package is within Cowork's limits
 ```
 
 To check that `/eval-guide` itself still behaves, run the dogfood eval suite in [`evals/`](evals/README.md), locally or through the manual **Self-evals** workflow. Release notes are in [CHANGELOG.md](CHANGELOG.md).

@@ -3,6 +3,7 @@ name: Release
 # Publishes a GitHub Release (and tag vX.Y.Z) when VERSION changes on main.
 # Release notes come from the matching "## [X.Y.Z]" section of CHANGELOG.md,
 # so people who watch the repo for releases are notified of every version.
+# The Copilot Cowork packages from scripts/build-cowork.py are attached as assets.
 
 on:
   push:
@@ -47,3 +48,11 @@ jobs:
             exit 0
           fi
           gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file release-notes.md
+
+      - name: Attach the Copilot Cowork packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 scripts/build-cowork.py
+          gh release upload "v$VERSION" dist/cowork/eval-guide-cowork-*.zip dist/cowork/skills/*.zip --clobber

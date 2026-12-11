@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Microsoft Copilot Cowork support. `scripts/build-cowork.py` packages the six skills as a Microsoft 365
+  app package (`eval-guide-cowork-<version>.zip`, manifest v1.28 with `agentSkills`) and as one upload zip
+  per skill, and fails when a package breaks a Cowork limit (names, description length, 20 companion files
+  per skill, upload size). Each Cowork skill gets `cowork/host-notes.md`: files live in OneDrive, Word and
+  Excel come from Cowork's skills, Stage 3 runs in Copilot Studio's Evaluate tab, and there is no update
+  check. Standalone skills carry the eval-guide docs they cite in `references/`. Install and publishing
+  steps are in `cowork/README.md`; CI runs the check and each release attaches the zips.
+- `serve.py --handoff`: writes a review dashboard as a standalone HTML file and exits, for hosts that can't
+  run a local server. Approve and Regenerate then show the feedback block for the user to paste into the
+  chat.
 - `skills/eval-guide/improvement-loop.md`: the operating protocol for playbook Steps 7–9 as two loops on one
   eval set. In development, change one thing at a time and keep it only when the target set improves beyond
   noise, the holdout does not drop, and nothing else regresses. In production, turn conversation signals

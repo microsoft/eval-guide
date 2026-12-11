@@ -19,6 +19,11 @@ Usage:
     # Legacy server mode (serves HTML dynamically via HTTP):
     python serve.py --stage plan --data stage-1-data.json --serve --port 3118
 
+    # Hosts that can't run a local server or open a browser (Copilot Cowork):
+    # write the page, print its path and exit. The page shows the feedback as
+    # a block the user copies back into the chat.
+    python serve.py --stage generate --data stage-2-data.json --handoff --out generate-dashboard.html
+
 No dependencies beyond the Python stdlib are required.
 """
 
@@ -46,7 +51,12 @@ STAGES = {
 }
 
 
-def generate_html(stage: str, data: dict, previous_feedback: dict | None = None) -> str:
+def generate_html(
+    stage: str,
+    data: dict,
+    previous_feedback: dict | None = None,
+    feedback_mode: str = "server",
+) -> str:
     """Generate the complete standalone HTML page with embedded data."""
     templates_dir = Path(__file__).parent / "templates"
 
@@ -65,6 +75,9 @@ def generate_html(stage: str, data: dict, previous_feedback: dict | None = None)
         "total_stages": 4,
         "data": data,
         "previous_feedback": previous_feedback or {},
+        # "server": Approve/Regenerate POST to the localhost server (--serve).
+        # "handoff": the page shows the feedback for the user to paste into chat.
+        "feedback_mode": feedback_mode,
     }
 
     data_json = json.dumps(embedded)
@@ -207,6 +220,11 @@ def main() -> None:
     )
     parser.add_argument("--port", "-p", type=int, default=3118, help="Server port (only with --serve)")
     parser.add_argument(
+        "--handoff", action="store_true",
+        help="Write the page and exit without a server or browser; Approve/Regenerate show "
+             "a feedback block for the user to paste into the chat (for Copilot Cowork)",
+    )
+    parser.add_argument(
         "--static", type=Path, default=None,
         help="Alias for --out (deprecated, kept for backwards compatibility)",
     )
@@ -232,6 +250,20 @@ def main() -> None:
             previous_feedback = json.loads(args.previous_feedback.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, OSError):
             pass
+
+    # --- Handoff mode: no server, no browser, no waiting ---
+    if args.handoff:
+        out_path = (args.out or args.static or (data_path.parent / f"{stage}-dashboard.html")).resolve()
+        html = generate_html(stage, data, previous_feedback, feedback_mode="handoff")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(html, encoding="utf-8")
+        print(f"\n  Eval Dashboard - {STAGES[stage]['label']} (handoff mode)")
+        print(f"  {'-' * 40}")
+        print(f"  HTML:      {out_path}")
+        print("  Show this file to the user. When they click Approve or Regenerate, the page")
+        print("  shows a feedback block between ===EVAL_GUIDE_FEEDBACK_BEGIN=== and")
+        print("  ===EVAL_GUIDE_FEEDBACK_END=== for them to paste into the chat.\n")
+        return
 
     # --- HTTP server mode ---
     # Read-only stages (no feedback gate) ignore --serve and use the static-HTML

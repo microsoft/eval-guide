@@ -9,7 +9,7 @@ This is a **content/plugin repository**, not an application. It ships an AI-agen
 - **Claude Code plugin** — skills under `skills/*/SKILL.md`, registered via `.claude-plugin/plugin.json` and `marketplace.json`.
 - **GitHub Copilot prompts** — equivalent prompts under `.github/prompts/*.prompt.md`, with always-on instructions in `.github/copilot-instructions.md`.
 
-There is no build step. Changes are validated by running the skills end-to-end against an agent description, plus a few checks that CI runs on every PR: `node scripts/check-sync.js` (skills ↔ prompts headings, versions, docs, Markdown links), the eval runner's unit tests (`npm test` in `skills/eval-guide/scripts/`), `node evals/run-evals.js --dry-run`, and `python scripts/check-dashboards.py`. The dogfood behavior evals in `evals/` run with `node evals/run-evals.js` (see `evals/README.md`).
+There is no build step for Claude Code or GitHub Copilot. Changes are validated by running the skills end-to-end against an agent description, plus a few checks that CI runs on every PR: `node scripts/check-sync.js` (skills ↔ prompts headings, versions, docs, Markdown links), the eval runner's unit tests (`npm test` in `skills/eval-guide/scripts/`), `node evals/run-evals.js --dry-run`, `python scripts/check-dashboards.py`, and `python scripts/build-cowork.py --check`. The dogfood behavior evals in `evals/` run with `node evals/run-evals.js` (see `evals/README.md`).
 
 `AGENTS.md` is the master cross-tool instruction file. `README.md` is the canonical user-facing docs. When changing user-visible behavior, keep all three (`README.md`, `AGENTS.md`, `.github/copilot-instructions.md`) in sync — they each describe the same routing table for a different audience.
 
@@ -41,7 +41,13 @@ When editing one stage's behavior, check whether the corresponding standalone sk
 5. `serve.py` prints the feedback JSON to stdout between `===EVAL_GUIDE_FEEDBACK_BEGIN===` / `===EVAL_GUIDE_FEEDBACK_END===` and exits. No file is downloaded or moved.
 6. Skill parses the feedback from stdout. **No `.docx` or `.csv` is generated until the user confirms via the dashboard.**
 
+Hosts without a local server (Copilot Cowork) use `serve.py --handoff` instead: it writes the page and exits, and the buttons show the same marker block for the user to paste into the chat. If you change the feedback payload or the buttons in `base.html`, keep both modes working and rebuild `orient-dashboard.html`.
+
 Stage names map to file names for served dashboards: `generate` (2), `interpret` (4). Stage 3 (Run) executes tests directly with no dashboard. The planner HTML review page follows `skills/eval-guide/plan-review-page.md`; served dashboard templates live in `dashboard/templates/`, with example stage data in `dashboard/examples/`.
+
+### Microsoft Copilot Cowork build
+
+The same skills also ship to Microsoft Copilot Cowork. `scripts/build-cowork.py` writes `dist/cowork/` (gitignored): a Microsoft 365 app package (`manifest.json` v1.28 with `agentSkills`, generated icons, `skills/`) and one zip per skill. It never edits `skills/`; instead it strips the update-check `preamble`, inserts `cowork/host-notes.md` after each skill's title, rewrites install-path lookups and `--serve` launches (to `--handoff`), copies the eval-guide docs a standalone skill cites into its `references/`, and leaves out the runner, examples and maintainer scripts (`EXCLUDE`). It fails on Cowork limits, notably **at most 20 companion files per skill**: when you add a file under `skills/eval-guide/`, check `python scripts/build-cowork.py --check`, and add the file to `EXCLUDE` if Cowork can't use it. Behavior that differs in Cowork belongs in `cowork/host-notes.md`, not in the skills. The release workflow attaches the zips to each GitHub Release.
 
 ### Eval execution path (Stage 3)
 

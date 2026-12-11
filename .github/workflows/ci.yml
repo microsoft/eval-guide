@@ -37,5 +37,8 @@ jobs:
       - name: Example dashboards render
         run: python scripts/check-dashboards.py
 
+      - name: Copilot Cowork package is within Cowork's limits
+        run: python scripts/build-cowork.py --check
+
       - name: Shell scripts parse
         run: for f in bin/*; do bash -n "$f"; done

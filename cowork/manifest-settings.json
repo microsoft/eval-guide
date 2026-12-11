@@ -1,0 +1,19 @@
+{
+  "_comment": "Fields for the Microsoft 365 app manifest that scripts/build-cowork.py writes. Version comes from VERSION; the id stays the same across versions so a new upload replaces the old one.",
+  "id": "4cb4209f-068c-5511-b348-13460f11535e",
+  "developer": {
+    "name": "Microsoft",
+    "websiteUrl": "https://github.com/microsoft/eval-guide",
+    "privacyUrl": "https://go.microsoft.com/fwlink/?LinkId=521839",
+    "termsOfUseUrl": "https://github.com/microsoft/eval-guide/blob/main/LICENSE"
+  },
+  "name": {
+    "short": "eval-guide",
+    "full": "eval-guide: agent evaluation for Copilot Studio"
+  },
+  "description": {
+    "short": "Plan, generate, run and interpret evals for Copilot Studio agents",
+    "full": "An AI agent evaluation toolkit for Copilot Studio, built on Microsoft's 10-step agent evaluation playbook. Describe your agent (no built agent needed) and get an eval plan workbook, test cases you can import into Copilot Studio's Evaluate tab, and a SHIP / ITERATE / BLOCK reading of your results with root causes and fixes. Six skills: eval-guide (the full guided session), eval-suite-planner, eval-generator, eval-result-interpreter, eval-triage-and-improvement and eval-faq."
+  },
+  "accentColor": "#0F6CBD"
+}

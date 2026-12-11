@@ -59,6 +59,9 @@ __pycache__/
 # User-global install backups (created by bin/eval-guide-sync-dev)
 *.backup-pre-sync-*
 
+# Copilot Cowork build output (scripts/build-cowork.py)
+dist/
+
 # Node dependencies for the eval runner
 node_modules/
 
